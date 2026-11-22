@@ -31,7 +31,7 @@ private: /* functions */
 
 		// Called after deserialization is complete by the base SceneSerializer class
 		// TODO: explain what specific things this implementation does
-		void postDeserialize(Scene& scene) const override;
+		bool postDeserialize(Scene& scene, const std::unordered_map<EntityID, entt::entity>& entityIdToEntityMap) const override;
 	};
 
 } // namespace Renderer2D

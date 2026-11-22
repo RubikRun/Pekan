@@ -27,7 +27,8 @@ namespace Pekan
 namespace Renderer2D
 {
 
-namespace {
+namespace
+{
 	// A temporary internal ECS component used to carry an unresolved ID of a TransformComponent2D's parent.
 	// "Unresolved" here means that its an EntityID instead of an entt::entity handle. A parent's EntityID can be
 	// matched to the corresponding entt::entity handle once the parent actually exists as an entity in Pekan's ECS.
@@ -40,7 +41,7 @@ namespace {
 	{
 		EntityID parentId = INVALID_ENTITY_ID;
 	};
-}
+} // namespace
 
 	// Serializes a given transform component into a JSON object.
 	static json serializeTransformComponent(const TransformComponent2D& transformComponent, const entt::registry& registry)
@@ -1787,9 +1788,43 @@ namespace {
 		return false;
 	}
 
-	void Scene2DSerializer::postDeserialize(Scene& scene) const
+	bool Scene2DSerializer::postDeserialize(Scene& scene, const std::unordered_map<EntityID, entt::entity>& entityIdToEntityMap) const
 	{
-		// TODO: implement
+		entt::registry& registry = scene.getRegistry();
+		// Traverse all entities that have an UnresolvedTransformParentComponent2D_ component
+		auto view = registry.view<UnresolvedTransformParentComponent2D_>();
+		for (const entt::entity entity : view)
+		{
+			PK_ASSERT(registry.all_of<TransformComponent2D>(entity),
+				"An entity with an unresolved transform parent must have a TransformComponent2D.", "Pekan");
+
+			const EntityID entityId = registry.get<EntityIDComponent>(entity).id;
+			// Try to resolve the unresolved parent using the EntityID -> entt handle map
+			const EntityID parentId = view.get<UnresolvedTransformParentComponent2D_>(entity).parentId;
+			const auto parentEntityIt = entityIdToEntityMap.find(parentId);
+			if (parentEntityIt == entityIdToEntityMap.end())
+			{
+				PK_LOG_WARNING("Failed to resolve the TransformComponent2D parent (" << parentId << ") of an entity (" << entityId << "). "
+					"Parent's ID doesn't exist. The entity will be left without a parent.", "Pekan");
+				// Keep the default null parent and discard the unresolved reference.
+				registry.remove<UnresolvedTransformParentComponent2D_>(entity);
+				continue;
+			}
+			// This is the resolved parent
+			const entt::entity parentEntity = parentEntityIt->second;
+
+			// Save the resolved parent('s entt handle) in the actual transform component on the (child) entity
+			TransformComponent2D& transform = registry.get<TransformComponent2D>(entity);
+			PK_ASSERT(transform.parent == entt::null,
+				"The parent in the entity's transform component is expected to be null here, because the entity has"
+				"an UnresolvedTransformParentComponent2D_ component.", "Pekan");
+			transform.parent = parentEntity;
+			// Parent is resolved and saved to entity's transform component,
+			// so we can safely remove the UnresolvedTransformParentComponent2D_ component from the entity now.
+			registry.remove<UnresolvedTransformParentComponent2D_>(entity);
+		}
+
+		return true;
 	}
 
 } // namespace Renderer2D

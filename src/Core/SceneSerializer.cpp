@@ -353,14 +353,19 @@ namespace Pekan
 			//       and the "settings" field is optional, so there's nothing to do yet.
 			//////////
 
+
+			std::unordered_map<EntityID, entt::entity> entityIdToEntityMap;
 			// Deserialize all entities
-			if (!deserializeEntities(sceneData, scene))
+			if (!deserializeEntities(sceneData, scene, entityIdToEntityMap))
 			{
 				return false;
 			}
 
 			// Perform post-deserialization operations.
-			postDeserialize(scene);
+			if (!postDeserialize(scene, entityIdToEntityMap))
+			{
+				return false;
+			}
 
 			return true;
 		}
@@ -422,8 +427,15 @@ namespace Pekan
 		return entitiesData;
 	}
 
-	bool SceneSerializer::deserializeEntities(const json& sceneData, Scene& scene) const
+	bool SceneSerializer::deserializeEntities
+	(
+		const json& sceneData,
+		Scene& scene,
+		std::unordered_map<EntityID, entt::entity>& entityIdToEntityMap
+	) const
 	{
+		PK_ASSERT_QUICK(entityIdToEntityMap.empty());
+
 		// Get the entities array.
 		const auto itEntities = sceneData.find("entities");
 		if (itEntities == sceneData.end())
@@ -451,12 +463,15 @@ namespace Pekan
 		// A map from each entity's name to its ID.
 		std::unordered_map<std::string, EntityID> entityNameToIdMap;
 
-		// Deserialize each entity from the array into the scene
+		// Deserialize each entity from the array into the scene,
+		// handling the entity's ID, name and enabled status.
+		// Components are handled later in another loop, because we first need to know
+		// the names of all entities in the scene (we need entityNameToIdMap to be filled).
 		for (size_t i = 0; i < itEntities->size(); ++i)
 		{
 			const auto& entityData = (*itEntities)[i];
 
-			// Deserialize entity's ID, name and enables status from entity data.
+			// Deserialize entity's ID, name and enabled status from entity data.
 			EntityID entityId = INVALID_ENTITY_ID;
 			std::string entityName = "";
 			bool entityEnabled = true;
@@ -490,7 +505,10 @@ namespace Pekan
 
 			// Create an entity in the scene
 			const entt::entity entity = scene.createEntity(entityId);
+			// and insert its entt handle in the entities list and in the entity ID -> entt handle map
 			entities[i] = entity;
+			PK_ASSERT_QUICK(!entityIdToEntityMap.contains(entityId));
+			entityIdToEntityMap.emplace(entityId, entity);
 			// If entity's deserialized name is not empty, emplace a NameComponent on the entity
 			if (!entityName.empty())
 			{
@@ -503,6 +521,7 @@ namespace Pekan
 			}
 		}
 
+		// Deserialize the components of each entity
 		for (size_t i = 0; i < itEntities->size(); ++i)
 		{
 			const auto& entityData = (*itEntities)[i];

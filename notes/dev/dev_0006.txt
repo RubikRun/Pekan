@@ -4179,3 +4179,47 @@ removed some things, changed some things, but overall it was looking good.
 
 Committed.
 }
+
+----------
+18.11.2026
+----------
+
+{
+Let's continue with step 4.
+There are just a few things left to do.
+All 10 components are already handled for load/export.
+What's left to do is implement
+    postDeserialize()
+to resolve
+    UnresolvedTransformParentComponent2D_
+into actual
+    entt::entity
+handles, and check for cycles with a DFS.
+
+}
+
+----------
+22.11.2026
+----------
+
+{
+Let's first resolve each TransformComponent2D's parent using the temporary UnresolvedTransformParentComponent2D_
+
+To achieve this we need a map from EntityID to an entt handle. We could
+build this map in postDeserialize() but I decided it makes more sense to
+do that in deserializeComponents() because that's the place where
+entities are created, and there we already do some entity info bookkeeping (e.g. entityNameToIdMap).
+So I did that, deserializeComponents() now builds
+this map. The map is then passed to postDeserialize().
+
+The rest is mostly trivial - postDeserialize() traverses all entities
+that have an UnresolvedTransformParentComponent2D_ component. For each
+one it looks up the unresolved parent's EntityID in the map to get the
+entt handle of the parent. Then it saves that entt handle of the parent
+in the entity's TransformCompontn2D::parent where it belongs. With that
+the parent is resolved. Finally it removes the UnresolvedTransformParentComponent2D_ component
+from the entity as it's no longer needed.
+
+That's it.
+Parents are now resolved.
+}

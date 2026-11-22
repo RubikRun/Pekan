@@ -94,16 +94,24 @@ namespace Pekan
 		) const = 0;
 
 		// Optional hook called after deserialization is complete (every entity has been created and its components emplaced).
-		//
 		// Used, for example, to resolve cross-entity references (e.g. Transform2D parent EntityIDs -> entt::entity handles).
-		virtual void postDeserialize(Scene& scene) const {}
+		//
+		// @param[in] entityIdToEntityMap - A map from each entity's ID to its entt handle
+		virtual bool postDeserialize(Scene& scene, const std::unordered_map<EntityID, entt::entity>& entityIdToEntityMap) const { return true; }
 
 		// Builds the JSON array for the scene's entities.
 		nlohmann::ordered_json serializeEntities(const Scene& scene, const entt::registry& registry) const;
 
 		// Deserializes the entities of a given scene JSON object and directly adds them to the given scene.
 		// Returns true on success, false on error.
-		bool deserializeEntities(const nlohmann::ordered_json& sceneData, Scene& scene) const;
+		//
+		// @param[out] entityIdToEntityMap - This map will be filled with each entity's ID and entt handle
+		bool deserializeEntities
+		(
+			const nlohmann::ordered_json& sceneData,
+			Scene& scene,
+			std::unordered_map<EntityID, entt::entity>& entityIdToEntityMap
+		) const;
 
 	private: /* constants */
 
