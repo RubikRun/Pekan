@@ -42,6 +42,7 @@ namespace Pekan
 		virtual ~SceneSerializer() = default;
 
 		// Serializes the given Scene to a JSON string in the .pksc format.
+		// On failure, logs an error and returns an empty string.
 		std::string serialize(const Scene& scene) const;
 
 		// Deserializes a Scene from a .pksc JSON string (content of a .pksc file),
@@ -67,6 +68,9 @@ namespace Pekan
 		// Returns the value that's supposed to be in the JSON's "sceneType" field.
 		// For example, Scene2DSerializer returns "scene2d".
 		virtual std::string getSceneType() const = 0;
+
+		// Optional hook to validate the scene before serialization. Logs an error and returns false on failure.
+		virtual bool preSerialize(const Scene&) const { return true; }
 
 		// Serializes all components on the given entity that are relevant to this scene type.
 		//

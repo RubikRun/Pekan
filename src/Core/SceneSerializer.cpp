@@ -301,6 +301,11 @@ namespace Pekan
 
 	std::string SceneSerializer::serialize(const Scene& scene) const
 	{
+		if (!preSerialize(scene))
+		{
+			return {};
+		}
+
 		const entt::registry& registry = scene.getRegistry();
 
 		// The root of the JSON object. Will contain all scene data, serialized.
@@ -394,7 +399,7 @@ namespace Pekan
 		json entitiesData = json::array();
 
 		// Iterate over all entities in the scene.
-		for (entt::entity entity : scene.getEntities())
+		for (const entt::entity entity : scene.getEntities())
 		{
 			PK_ASSERT_QUICK(registry.all_of<EntityIDComponent>(entity));
 			const EntityID id = registry.get<EntityIDComponent>(entity).id;

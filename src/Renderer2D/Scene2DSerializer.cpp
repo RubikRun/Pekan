@@ -18,6 +18,8 @@
 #include "Utils/SerializationUtils.h" // IWYU pragma: keep
 
 #include <initializer_list>
+#include <sstream>
+#include <unordered_set>
 
 using json = nlohmann::ordered_json;
 using Pekan::SerializationUtils::isNumberInFloatRange;
@@ -1540,9 +1542,154 @@ namespace
 		}
 	}
 
+	// Resolves the TransformComponent2D::parent of every entity that has an unresolved parent.
+	// An "unresolved" parent here means that the entity has an UnresolvedTransformParentComponent2D_ component
+	// attached. This is a component that carries the EntityID of the parent.
+	// "Resolving" the parent means converting that EntityID to entt::entity,
+	// and setting TransformComponent2D::parent to that converted entt::entity handle.
+	static void resolveAllUnresolvedParents(entt::registry& registry, const std::unordered_map<EntityID, entt::entity>& entityIdToEntityMap)
+	{
+		// Traverse all entities that have an UnresolvedTransformParentComponent2D_ component
+		auto view = registry.view<UnresolvedTransformParentComponent2D_>();
+		for (const entt::entity entity : view)
+		{
+			PK_ASSERT(registry.all_of<TransformComponent2D>(entity),
+				"An entity with an unresolved transform parent must have a TransformComponent2D.", "Pekan");
+
+			const EntityID entityId = registry.get<EntityIDComponent>(entity).id;
+			TransformComponent2D& transform = registry.get<TransformComponent2D>(entity);
+			PK_ASSERT(transform.parent == entt::null,
+				"The parent in the entity's transform component is expected to be null here, because the entity has"
+				"an UnresolvedTransformParentComponent2D_ component.", "Pekan");
+
+			// Try to resolve the unresolved parent using the EntityID -> entt handle map
+			const EntityID parentId = view.get<UnresolvedTransformParentComponent2D_>(entity).parentId;
+			const auto parentEntityIt = entityIdToEntityMap.find(parentId);
+			if (parentEntityIt == entityIdToEntityMap.end())
+			{
+				PK_LOG_WARNING("Failed to resolve the TransformComponent2D parent (" << parentId << ") of an entity (" << entityId << "). "
+					"Parent's ID doesn't exist. The entity will be left without a parent.", "Pekan");
+				// Keep the default null parent and discard the unresolved reference.
+				registry.remove<UnresolvedTransformParentComponent2D_>(entity);
+				continue;
+			}
+			// This is the resolved parent
+			const entt::entity parentEntity = parentEntityIt->second;
+
+			// Save the resolved parent('s entt handle) in the actual transform component on the (child) entity
+			transform.parent = parentEntity;
+			// Parent is resolved and saved to entity's transform component,
+			// so we can safely remove the UnresolvedTransformParentComponent2D_ component from the (child) entity now.
+			registry.remove<UnresolvedTransformParentComponent2D_>(entity);
+		}
+		PK_ASSERT(view.empty(),
+			"All UnresolvedTransformParentComponent2D_ components are supposed to have been removed by now", "Pekan");
+	}
+
+	// Checks if the given entity has a cycle in its parent chain.
+	// The "parent chain" of an entity is the chain of entities that you get
+	// when you start with the entity in question, then go to its TransformComponent2D::parent,
+	// then go to the parent's parent, then to the parent's parent's parent, and so on.
+	// If at some point any entity in the chain is reached again, this means that there is a cycle,
+	// in which case the function will return true.
+	//
+	// @param[in] entitiesWithNoCycleInParentChain - A set of entities that are already known to NOT have a cycle in their parent chains
+	// @param[out] parentChain - This set will be filled with the entities of the parent chain of the given entity
+	static bool hasCycleInParentChain
+	(
+		entt::entity entity,
+		const entt::registry& registry,
+		const std::unordered_set<entt::entity>& entitiesWithNoCycleInParentChain,
+		std::unordered_set<entt::entity>& parentChain
+	)
+	{
+		while (entity != entt::null && !entitiesWithNoCycleInParentChain.contains(entity))
+		{
+			if (!parentChain.insert(entity).second)
+			{
+				// Start at the repeated entity to log just the cycle, without any entities leading into it.
+				std::ostringstream cycleStringStream;
+				entt::entity entityFromCycle = entity;
+				do
+				{
+					cycleStringStream << registry.get<EntityIDComponent>(entityFromCycle).id << " -> ";
+					entityFromCycle = registry.get<TransformComponent2D>(entityFromCycle).parent;
+				} while (entityFromCycle != entity);
+				cycleStringStream << registry.get<EntityIDComponent>(entity).id;
+				PK_LOG_ERROR("Cycle in TransformComponent2D parent chain: " << cycleStringStream.str() << ".", "Pekan");
+				return true;
+			}
+
+			PK_ASSERT_QUICK(registry.all_of<TransformComponent2D>(entity));
+			entity = registry.get<TransformComponent2D>(entity).parent;
+		}
+		return false;
+	}
+
+	// Checks if there are no cycles in parent chains of all entities in the registry.
+	// See `hasCycleInParentChain` for more details.
+	// Returns true if no entity has a cycle in its parent chain.
+	//
+	// WARNING: Call only after verifying that every non-null parent has a TransformComponent2D.
+	static bool checkNoCyclesInParentChains(const entt::registry& registry)
+	{
+		std::unordered_set<entt::entity> entitiesWithNoCycleInParentChain;
+		// Traverse all entities that have a TransformComponent2D component
+		auto view = registry.view<TransformComponent2D>();
+		for (const entt::entity entity : view)
+		{
+			std::unordered_set<entt::entity> parentChain;
+			if (hasCycleInParentChain(entity, registry, entitiesWithNoCycleInParentChain, parentChain))
+			{
+				return false;
+			}
+			// At this point we know the parent chain does NOT have a cycle,
+			// so we can add all entities of the parent chain to the set of no-cycle entities.
+			entitiesWithNoCycleInParentChain.merge(parentChain);
+		}
+		return true;
+	}
+
+	// Checks if every parent from a TransformComponent2D has a TransformComponent2D.
+	// If an entity has a TransformComponent2D it's expected that its parent will also have a TransformComponent2D.
+	// Returns true if this condition is met for all entities.
+	static bool checkEveryParentHasTransform(const entt::registry& registry)
+	{
+		// Traverse all entities that have a TransformComponent2D component
+		const auto view = registry.view<TransformComponent2D>();
+		for (const entt::entity entity : view)
+		{
+			const TransformComponent2D& transform = registry.get<TransformComponent2D>(entity);
+			if (transform.parent != entt::null && !registry.all_of<TransformComponent2D>(transform.parent))
+			{
+				const EntityID entityId = registry.get<EntityIDComponent>(entity).id;
+				const EntityID parentId = registry.get<EntityIDComponent>(transform.parent).id;
+				PK_LOG_ERROR("Entity (ID = " << entityId << ") has a TransformComponent2D with parent (ID = " << parentId << ")"
+					" who doesn't have a TransformComponent2D.", "Pekan");
+				return false;
+			}
+		}
+		return true;
+	}
+
 //////////
 //////////
 //////////
+
+	bool Scene2DSerializer::preSerialize(const Scene& scene) const
+	{
+		const entt::registry& registry = scene.getRegistry();
+		if (!checkEveryParentHasTransform(registry))
+		{
+			return false;
+		}
+		if (!checkNoCyclesInParentChains(registry))
+		{
+			return false;
+		}
+
+		return true;
+	}
 
 	json Scene2DSerializer::serializeComponents(entt::entity entity, const entt::registry& registry) const
 	{
@@ -1791,37 +1938,20 @@ namespace
 	bool Scene2DSerializer::postDeserialize(Scene& scene, const std::unordered_map<EntityID, entt::entity>& entityIdToEntityMap) const
 	{
 		entt::registry& registry = scene.getRegistry();
-		// Traverse all entities that have an UnresolvedTransformParentComponent2D_ component
-		auto view = registry.view<UnresolvedTransformParentComponent2D_>();
-		for (const entt::entity entity : view)
+
+		// Resolve all unresolved parents from TransformComponent2D
+		resolveAllUnresolvedParents(registry, entityIdToEntityMap);
+
+		// Verify that every parent from a TransformComponent2D has a TransformComponent2D
+		if (!checkEveryParentHasTransform(registry))
 		{
-			PK_ASSERT(registry.all_of<TransformComponent2D>(entity),
-				"An entity with an unresolved transform parent must have a TransformComponent2D.", "Pekan");
+			return false;
+		}
 
-			const EntityID entityId = registry.get<EntityIDComponent>(entity).id;
-			// Try to resolve the unresolved parent using the EntityID -> entt handle map
-			const EntityID parentId = view.get<UnresolvedTransformParentComponent2D_>(entity).parentId;
-			const auto parentEntityIt = entityIdToEntityMap.find(parentId);
-			if (parentEntityIt == entityIdToEntityMap.end())
-			{
-				PK_LOG_WARNING("Failed to resolve the TransformComponent2D parent (" << parentId << ") of an entity (" << entityId << "). "
-					"Parent's ID doesn't exist. The entity will be left without a parent.", "Pekan");
-				// Keep the default null parent and discard the unresolved reference.
-				registry.remove<UnresolvedTransformParentComponent2D_>(entity);
-				continue;
-			}
-			// This is the resolved parent
-			const entt::entity parentEntity = parentEntityIt->second;
-
-			// Save the resolved parent('s entt handle) in the actual transform component on the (child) entity
-			TransformComponent2D& transform = registry.get<TransformComponent2D>(entity);
-			PK_ASSERT(transform.parent == entt::null,
-				"The parent in the entity's transform component is expected to be null here, because the entity has"
-				"an UnresolvedTransformParentComponent2D_ component.", "Pekan");
-			transform.parent = parentEntity;
-			// Parent is resolved and saved to entity's transform component,
-			// so we can safely remove the UnresolvedTransformParentComponent2D_ component from the entity now.
-			registry.remove<UnresolvedTransformParentComponent2D_>(entity);
+		// Verify that there are no cycles in TransformComponent2D parent chains
+		if (!checkNoCyclesInParentChains(registry))
+		{
+			return false;
 		}
 
 		return true;

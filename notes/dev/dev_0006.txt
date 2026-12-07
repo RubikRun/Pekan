@@ -4260,3 +4260,55 @@ entity without a parent, as before.
 
 Updated the plan, including the edge cases for self-parenting and cycles with multiple entities.
 }
+
+----------
+11.12.2026
+----------
+
+{
+Now let's actually check for cycles after resolving the TransformComponent2D parents.
+I moved the existing resolution code into
+    resolveAllUnresolvedParents()
+so postDeserialize() can first call that and then do the checks. The resolution itself stays
+the same: look up the parent ID, save the entt handle and remove the temporary component.
+If the ID isn't found, warn and leave the parent null.
+
+Before checking for cycles, there is another thing to verify. If an entity has a
+TransformComponent2D with a non-null parent, that parent needs a TransformComponent2D too.
+Otherwise we can't follow its parent, and the transform hierarchy doesn't make sense.
+Let's add
+    checkEveryParentHasTransform()
+which goes through the transforms and checks this. If a parent has no transform, it logs
+the child and parent EntityIDs and returns false. postDeserialize() then fails the load.
+
+Okay, how do we check for cycles?
+Let's add
+    hasCycleInParentChain()
+Start at an entity and keep following TransformComponent2D::parent. Put each entity in a set
+for that chain. If inserting an entity fails, we've already seen it in this chain, so there is
+a cycle. Starting from that repeated entity, follow the parents once more to build the error
+message with just the EntityIDs in the cycle, without the entities leading into it.
+This catches self-parenting too.
+
+If we reach entt::null, there is no cycle in that chain. We also keep a separate set of entities
+whose parent chains are already known to have no cycle. If we reach one of those, we can stop:
+we've already checked the rest of that chain. After a successful check, add the current chain
+to that set.
+
+    checkNoCyclesInParentChains()
+will go through all entities with TransformComponent2D and call hasCycleInParentChain()
+for each one. On the first cycle it returns false. It needs to run after
+checkEveryParentHasTransform(), since it follows the parents' transforms.
+
+We should check the same things when saving. We don't want to write a scene that we would
+refuse to load. Let's add an optional preSerialize() hook to SceneSerializer, which returns
+true by default. Scene2DSerializer overrides it and runs the same two checks. If either fails,
+serialize() returns an empty string. The plan now says the Editor should abort saving when
+it gets an empty string.
+
+One related thing: destroying an entity can leave references to it behind, for example a
+TransformComponent2D::parent on a surviving child. Added TO-DO item 0128 for clearing those
+references when an entity is destroyed. I also updated the plan and some AGENTS.md guidance.
+
+That's it. Parent validation is now in place for both loading and saving.
+}

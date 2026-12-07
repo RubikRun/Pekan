@@ -105,6 +105,7 @@ Pekan/
 - Iterate with views, and exclude as needed: `registry.view<SpriteComponent, TransformComponent2D>(entt::exclude<DisabledComponent>)`.
 - **Naming:** components → `XComponent` / `XComponent2D`; ECS systems → `XSystem` / `XSystem2D`.
 - **Entity identity:** `entt::entity` is an internal, recyclable handle. For anything stable/persistent (save/load, cross-entity references like parent links) use `**EntityID`** (`uint32_t` alias, `INVALID_ENTITY_ID == 0`), stored in an auto-attached `EntityIDComponent`. Always use the `EntityID` alias at call sites, never `uint32_t` directly.
+- Every entity always has an `EntityIDComponent`. If you already know the entity exists, use `registry.get<EntityIDComponent>(entity)` directly.
 - **Entity references:** For runtime references between entities in the same scene (e.g. a transform's parent), use `entt::entity`. Serialize them as `EntityID` and resolve them back to runtime handles when loading.
 - Create and destroy entities through `Scene`'s methods to keep the ECS registry, entity list, and IDs in sync.
 
@@ -132,6 +133,7 @@ Follow what the existing files do. Key conventions observed throughout:
     - A virtual hook invoked by a public non-virtual counterpart (e.g. `init()` → `_init()`, `render()` → `_render()`).
     - An internal helper function (e.g. the `Pekan::Logger` functions behind the `PK_LOG_`* macros).
 - **Class layout:** sections are explicitly labeled, e.g. `public: /* functions */`, `private: /* variables */`, `private: /* functions */`. The `init/exit/update/render` (and their `_`-prefixed overrides) are declared **at the top of the class**.
+- **Sequential validation checks** each use a separate early `return false` on failure, followed by a final `return true` after all checks pass.
 - **Comments are expected.** Most classes, members, and non-trivial functions have a short explanatory comment of what the thing is/does and why (sometimes including edge cases and future considerations). This is a well documented and commented codebase — keep it that way.
   - That said, follow the global rule: do **not** add redundant comments that merely restate the code.
 - **C++20 features** are welcome and used (e.g. designated initializers for struct init, `std::string_view`, `constexpr`).
@@ -323,7 +325,9 @@ The first one is a person thinking. The second one is a changelog. Always write 
 - Development proceeds in deliberately small, independently verifiable commits. Treat the requested increment as a hard scope boundary; do not implement later plan points, adjacent refactors, or extra cleanup unless explicitly asked.
 - When asked only for scaffolding, signatures, or TODO markers, make the smallest compile-safe change and leave the actual implementation to the author.
 - Discuss and get confirmation before changing an agreed architecture, API, or implementation plan beyond what the current request requires.
-- Preserve the author's existing comments and prose. Only extend them or minimally edit wording that became inaccurate; do not replace their structure or rewrite them in a different voice.
+- When changing code, preserve the author's existing comments verbatim. Do not delete them or replace them with your own wording. Edit a comment only if your code change makes it inaccurate or misleading, and make the smallest correction needed. Preserve the author's existing prose, including its structure and voice.
+- Use precise, consistent terminology in chat replies, commit messages, code comments, and notes. When referring to a specific function, type, or member, use its name in the code. Use terms already established in Pekan's code, comments, notes, or commit messages. Define any necessary new term before you use it.
+- Use simple words and sentence structures. Avoid made-up labels, ambiguous jargon, and wording that makes technical details harder to follow. Prefer clarity and logical coherence, even when the wording sounds a little clumsy.
 - Prefer the simplest solution needed by Pekan today. Avoid generic abstractions, extra template flexibility, or additional data structures unless they solve a concrete current requirement.
 
 ---

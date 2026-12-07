@@ -448,3 +448,8 @@
                             deserializeEntityId()    (SceneSerializer.cpp)
 
 0127 30.09.2026 (TODO): Implement loading a texture from path in deserializeSpriteComponentTexture()
+
+0128 08.12.2026 (TODO): Clear references to an entity when it is destroyed.
+                        For example, set TransformComponent2D::parent to entt::null on surviving children.
+                        Every stored entt::entity should refer to a live entity in the registry (or be entt::null)
+                        Document this invariant in AGENTS.md when implementing this task.

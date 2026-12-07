@@ -16,6 +16,10 @@ private: /* functions */
 
 		std::string getSceneType() const override { return "scene2d"; }
 
+		// Verifies that every non-null TransformComponent2D parent has a transform
+		// and checks for cycles in parent chains.
+		bool preSerialize(const Scene& scene) const override;
+
 		// Serializes all Scene2D components on the given entity.
 		nlohmann::ordered_json serializeComponents(entt::entity entity, const entt::registry& registry) const override;
 
