@@ -248,9 +248,9 @@ This extends naturally — a future `Scene3DSerializer` goes in a Renderer3D mod
 - A known component field whose number does not fit its C++ type (a float field or vector element outside `float` range, or a `segmentsCount` outside `int` range) → error, refuse to load.
 - Invalid numeric parent value (negative, zero, greater than the maximum `EntityID`, or non-integer) → error, refuse to load.
 - A `parent` value that is not a number, a string, or null (a boolean, an array, or an object) → error, refuse to load.
-- Valid parent EntityID that is not found, or that creates a self-reference → warning, set to null.
+- Valid parent EntityID that is not found → warning, set to null.
 - Invalid parent name reference (empty / not found / ambiguous because of duplicate names) → error, refuse to load.
-- Parent cycle → detected via a single DFS over the parent graph in `postDeserialize()` (visited + in-stack sets). Break the cycle by setting the offending entity's parent to null and log the chain (e.g. `"cycle: 7 → 12 → 4 → 7"`).
+- Parent cycle (including self-parenting) → log an error with the EntityIDs in the cycle (e.g. `7 → 12 → 4 → 7`) and refuse to load the scene.
 - Missing component fields → use C++ struct defaults
 - Missing `formatVersion` field, or a `formatVersion` value that is not an object, is missing `major` or `minor`, or has a non-integer `major` or `minor` → error, refuse to load.
 - `formatVersion.major` higher than supported → error, refuse to load. `formatVersion.minor` higher than supported → load normally (unknown components/fields already warn and skip).
@@ -303,7 +303,7 @@ Implement:
 
 - `serializeComponents(entity, registry)` — for each of the 10 types (in the fixed order from the component mappings table), call `registry.try_get<T>(entity)`, write JSON if present. For a non-null Transform2D parent, look up the parent entity's `EntityIDComponent` and write its ID; omit the `parent` field when the parent is null. Entities are serialized in `scene.getEntities()` vector order. This fixed ordering for both entities and component keys ensures deterministic output — re-saving an unchanged scene produces identical JSON.
 - `deserializeComponents(componentsJson, entity, registry, entityNameToIdMap)` — for each key in the `components` object, default-construct the component, override fields from JSON, and emplace it on the entity. For Transform2D, treat a missing `parent` as null; when present, accept it as an integer EntityID, non-empty string (resolved via `entityNameToIdMap`), or null. A numeric parent must be an integer within the valid `EntityID` range; negative, zero, out-of-range, and non-integer numeric values are fatal errors. An empty referenced name is invalid, a non-empty referenced name missing from the map is not found, and a name mapped to `INVALID_ENTITY_ID` is ambiguous; all three cases are errors and fail the load, while duplicate names that are never referenced are allowed. Store a raw parent EntityID temporarily for non-null references while leaving the component's `parent` as `entt::null`. Returns `false` to abort the load on a fatal error; unknown component keys are warnings + skip and still return `true`.
-- `postDeserialize(scene)` — build an EntityID→entt::entity map from `scene.getEntities()` + `scene.getRegistry()`, iterate all `TransformComponent2D` instances and resolve parent EntityIDs to actual `entt::entity` handles. Then run a single DFS over the parent graph (visited + in-stack sets); on cycle, break it by nulling the offending parent and log the chain.
+- `postDeserialize(scene)` — build an EntityID→entt::entity map from `scene.getEntities()` + `scene.getRegistry()`, iterate all `TransformComponent2D` instances and resolve parent EntityIDs to actual `entt::entity` handles. Then run a single DFS over the parent graph (visited + in-stack sets); on the first cycle, log its EntityID chain and return `false` to abort the load.
 
 ### Step 5 — Editor integration
 
@@ -328,7 +328,7 @@ Implement:
 
 - Build a scene in the Editor → save → inspect the `.pksc` file
 - Hand-edit the `.pksc` file → load it → verify it looks right
-- Test edge cases: empty scene, disabled entities, negative/zero/out-of-range/non-integer entity IDs, duplicate entity IDs, omitted and explicitly null entity names, invalid empty-string entity names, parent-child chains, missing and explicitly null parents, nonexistent and self-referencing parent IDs, negative/zero/out-of-range/non-integer numeric parent values, missing component fields, unknown fields inside known components, empty parent name references
+- Test edge cases: empty scene, disabled entities, negative/zero/out-of-range/non-integer entity IDs, duplicate entity IDs, omitted and explicitly null entity names, invalid empty-string entity names, parent-child chains, missing and explicitly null parents, nonexistent parent IDs, self-parenting and multi-entity parent cycles, negative/zero/out-of-range/non-integer numeric parent values, missing component fields, unknown fields inside known components, empty parent name references
 - Re-save a loaded scene and compare output — should be identical
 
 ---

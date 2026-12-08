@@ -4243,3 +4243,20 @@ so in this case we don't even start loading and the scene is left as it was.
 I also updated the function comment and the .pksc plan to say that the destination scene
 must be empty. Done.
 }
+
+{
+Let's look at the .pksc plan regarding parent cycles before implementing the check for parent cycles.
+The plan currently says to break a cycle by setting a parent to null and then continue loading.
+It also treats an entity that is its own parent separately: warn and set the parent to null.
+
+But if we do that, the hierarchy we load won't be the hierarchy that was in the file.
+I don't think we should change it like that and carry on. A cycle means the hierarchy is invalid,
+so let's log an error and refuse to load the scene instead. Self-parenting is a cycle too,
+just a cycle of one entity, so it should be handled the same way.
+
+We'll log the EntityIDs in the cycle so it's possible to see what's wrong in the file.
+A numeric parent ID that doesn't exist is still a different case: we warn and leave that
+entity without a parent, as before.
+
+Updated the plan, including the edge cases for self-parenting and cycles with multiple entities.
+}
