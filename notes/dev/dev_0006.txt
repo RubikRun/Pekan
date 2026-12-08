@@ -4223,3 +4223,23 @@ from the entity as it's no longer needed.
 That's it.
 Parents are now resolved.
 }
+
+----------
+08.12.2026
+----------
+
+{
+Let's make it clear what kind of scene SceneSerializer::deserialize() expects.
+Right now it creates the entities from the file in the given scene, but it doesn't require
+that scene to be empty. What if the scene already has entities?
+We'd be trying to put the loaded entities alongside them, and could run into duplicate IDs
+or otherwise end up with a mixture of the old and loaded scene. That's not what we want here.
+
+Let's require the destination scene to be empty. At the start of deserialize(), check
+    scene.getEntities().empty()
+and if it's not empty, log an error and return false. This happens before parsing the JSON,
+so in this case we don't even start loading and the scene is left as it was.
+
+I also updated the function comment and the .pksc plan to say that the destination scene
+must be empty. Done.
+}

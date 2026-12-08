@@ -329,6 +329,12 @@ namespace Pekan
 
 	bool SceneSerializer::deserialize(const std::string& jsonText, Scene& scene) const
 	{
+		if (!scene.getEntities().empty())
+		{
+			PK_LOG_ERROR("Failed to deserialize a scene. The destination scene must be empty.", "Pekan");
+			return false;
+		}
+
 		try
 		{
 			// Parse the given JSON text into a JSON object containing all scene data.

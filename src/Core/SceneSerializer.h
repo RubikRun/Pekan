@@ -45,7 +45,7 @@ namespace Pekan
 		std::string serialize(const Scene& scene) const;
 
 		// Deserializes a Scene from a .pksc JSON string (content of a .pksc file),
-		// populating the given (typically empty) Scene with its contents.
+		// populating the given Scene with its contents. The destination Scene must be empty.
 		//
 		// Returns true on success, false on any fatal error. Fatal errors include:
 		//   - malformed JSON
