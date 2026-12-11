@@ -4312,3 +4312,16 @@ references when an entity is destroyed. I also updated the plan and some AGENTS.
 
 That's it. Parent validation is now in place for both loading and saving.
 }
+
+{
+SceneSerializer::deserialize() catches JSON exceptions, but serialize() doesn't yet.
+For example, building the JSON or converting it to a string with dump() can throw a
+json::exception. We already have a way to report a serialization failure: log the error
+and return an empty string, as we do when preSerialize() fails.
+
+So let's wrap the JSON construction and dump() in a try/catch. If we catch a
+json::exception, log e.what() and return an empty string. preSerialize() stays before
+the try block, and still returns an empty string if validation fails.
+
+Done.
+}

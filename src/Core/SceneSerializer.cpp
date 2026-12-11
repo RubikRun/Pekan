@@ -306,30 +306,39 @@ namespace Pekan
 			return {};
 		}
 
-		const entt::registry& registry = scene.getRegistry();
-
-		// The root of the JSON object. Will contain all scene data, serialized.
-		json sceneData = json::object();
-
-		// Write format version metadata.
-		sceneData["formatVersion"] =
+		try
 		{
-			{"major", FORMAT_VERSION_SUPPORTED.versionMajor},
-			{"minor", FORMAT_VERSION_SUPPORTED.versionMinor}
-		};
+			const entt::registry& registry = scene.getRegistry();
 
-		// Write scene type metadata.
-		sceneData["sceneType"] = getSceneType();
+			// The root of the JSON object. Will contain all scene data, serialized.
+			json sceneData = json::object();
 
-		// Write settings object, empty for now.
-		sceneData["settings"] = json::object();
+			// Write format version metadata.
+			sceneData["formatVersion"] =
+			{
+				{"major", FORMAT_VERSION_SUPPORTED.versionMajor},
+				{"minor", FORMAT_VERSION_SUPPORTED.versionMinor}
+			};
 
-		// Write the entities array.
-		sceneData["entities"] = serializeEntities(scene, registry);
+			// Write scene type metadata.
+			sceneData["sceneType"] = getSceneType();
 
-		// Return the scene data as a JSON string,
-		// formatted with 4 spaces for readability.
-		return sceneData.dump(4);
+			// Write settings object, empty for now.
+			sceneData["settings"] = json::object();
+
+			// Write the entities array.
+			sceneData["entities"] = serializeEntities(scene, registry);
+
+			// Return the scene data as a JSON string,
+			// formatted with 4 spaces for readability.
+			return sceneData.dump(4);
+		}
+		catch (const json::exception& e)
+		{
+			PK_LOG_ERROR("Failed to serialize a scene (JSON error: " << e.what() << ").", "Pekan");
+		}
+
+		return {};
 	}
 
 	bool SceneSerializer::deserialize(const std::string& jsonText, Scene& scene) const
