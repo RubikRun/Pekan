@@ -4325,3 +4325,42 @@ the try block, and still returns an empty string if validation fails.
 
 Done.
 }
+
+----------
+12.12.2026
+----------
+
+{
+I ran a Codex code review and found one more bug with saving scenes.
+
+Right now if a float in a component is NaN or infinity, we put it in the JSON object as usual.
+What does dump() do with it? It silently writes null and returns normally, so the try/catch
+we just added doesn't help here. For example, if TransformComponent2D::position.x is infinity,
+we can save something like this:
+    "position": [null, 0.0]
+Then we fail to load our own file because both elements have to be numbers.
+
+Let's check the component data in SceneSerializer before calling dump().
+We already have the JSON for each component there, so we can do the same check for all
+component types. In serializeEntities() we also know which entity the component is on,
+so if we find something bad we can log the component name and the EntityID.
+
+Let's add a static bool function in the source file
+    containsNonFiniteNumber()
+If the JSON value is a floating-point number, check it with std::isfinite(). If it's an object
+or an array, call containsNonFiniteNumber() on the values inside it. We have to go all the way
+down because something like PolygonGeometry's vertexPositions is an array of arrays.
+An actual null is fine here, our function will NOT confuse it for a non-finite number.
+For example, Sprite's texturePath is supposed to be null for now.
+
+Now, after serializeComponents() gives us the components JSON, go through each component
+and check it before adding the object to the entity's JSON. If one has a non-finite number,
+log the error and abort the whole load. serializeEntities() currently returns the entities array, so let's
+make it return bool and fill the array through an output parameter. If it returns false,
+serialize() returns an empty string, just like it does for the other save errors.
+
+Codex tested this:
+Tried NaN and infinity in a few components, including a polygon vertex. The saves failed
+with the right entity and component in the log. It also saved, loaded and saved a scene with
+all 10 components and got the exact same JSON back. Done.
+}

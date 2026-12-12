@@ -8,6 +8,9 @@
 #include "Entity/DisabledComponent.h"
 #include "PekanLogger.h"
 
+#include <algorithm>
+#include <cmath>
+
 using json = nlohmann::ordered_json;
 
 namespace Pekan
@@ -21,6 +24,22 @@ namespace Pekan
 		bool enabled = true;
 		const json* componentsData = nullptr;
 	};
+
+	/// Checks for non-finite floating-point values throughout the JSON hierarchy,
+	/// including values nested in arrays and objects.
+	/// JSON dump() would silently write those values as null.
+	static bool containsNonFiniteNumber(const json& data)
+	{
+		if (data.is_number_float())
+		{
+			return !std::isfinite(data.get<double>());
+		}
+		if (data.is_structured())
+		{
+			return std::any_of(data.begin(), data.end(), containsNonFiniteNumber);
+		}
+		return false;
+	}
 
 	/// Deserializes the format version of a given scene JSON object.
 	/// Returns true on success, false on error.
@@ -327,7 +346,12 @@ namespace Pekan
 			sceneData["settings"] = json::object();
 
 			// Write the entities array.
-			sceneData["entities"] = serializeEntities(scene, registry);
+			json entitiesData;
+			if (!serializeEntities(scene, registry, entitiesData))
+			{
+				return {};
+			}
+			sceneData["entities"] = std::move(entitiesData);
 
 			// Return the scene data as a JSON string,
 			// formatted with 4 spaces for readability.
@@ -403,9 +427,9 @@ namespace Pekan
 		return false;
 	}
 
-	json SceneSerializer::serializeEntities(const Scene& scene, const entt::registry& registry) const
+	bool SceneSerializer::serializeEntities(const Scene& scene, const entt::registry& registry, json& entitiesData) const
 	{
-		json entitiesData = json::array();
+		entitiesData = json::array();
 
 		// Iterate over all entities in the scene.
 		for (const entt::entity entity : scene.getEntities())
@@ -435,16 +459,29 @@ namespace Pekan
 				entityData["enabled"] = false;
 			}
 
-			// Write components sub-object,
-			// whose creation is delegated to the scene-type-specific serializer.
-			entityData["components"] = serializeComponents(entity, registry);
+			// Create the components sub-object using the scene-type-specific serializer.
+			json componentsData = serializeComponents(entity, registry);
+
+			// Check each serialized component for non-finite numbers and abort the save if any are found.
+			for (auto it = componentsData.cbegin(); it != componentsData.cend(); ++it)
+			{
+				if (containsNonFiniteNumber(it.value()))
+				{
+					PK_LOG_ERROR("Failed to serialize a scene. Component \"" << it.key() << "\" on entity with ID "
+						<< id << " contains a non-finite number.", "Pekan");
+					return false;
+				}
+			}
+
+			// Write the components sub-object.
+			entityData["components"] = std::move(componentsData);
 
 			// Entity data object is now complete.
 			// Add it to the entities array.
 			entitiesData.push_back(std::move(entityData));
 		}
 
-		return entitiesData;
+		return true;
 	}
 
 	bool SceneSerializer::deserializeEntities

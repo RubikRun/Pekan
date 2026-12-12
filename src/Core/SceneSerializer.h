@@ -104,7 +104,10 @@ namespace Pekan
 		virtual bool postDeserialize(Scene& scene, const std::unordered_map<EntityID, entt::entity>& entityIdToEntityMap) const { return true; }
 
 		// Builds the JSON array for the scene's entities.
-		nlohmann::ordered_json serializeEntities(const Scene& scene, const entt::registry& registry) const;
+		// Returns true on success, false on error.
+		//
+		// @param[out] entitiesData - The JSON array of serialized entities will be written here.
+		bool serializeEntities(const Scene& scene, const entt::registry& registry, nlohmann::ordered_json& entitiesData) const;
 
 		// Deserializes the entities of a given scene JSON object and directly adds them to the given scene.
 		// Returns true on success, false on error.
