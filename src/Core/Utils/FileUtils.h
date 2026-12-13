@@ -13,7 +13,14 @@ namespace FileUtils
 	// Writes a string into a text file.
 	// If the file doesn't exist, it will be created.
 	// If the file exists, it will be overwritten.
-	void writeStringToTextFile(const char* filepath, const char* content);
+	// Returns true if the file was written and closed successfully.
+	bool writeStringToTextFile(const char* filepath, const char* content);
+
+	// Writes a string into a text file using a temporary staging file.
+	// If the file doesn't exist, it will be created.
+	// If the file exists, it will be replaced after a successful write and close of the temporary file.
+	// Returns true if the file was replaced / written and closed successfully..
+	bool writeStringToTextFileAtomically(const char* filepath, const char* content);
 
 	// Reads an image file.
 	// Returns raw pixel data, where each byte is a component of a pixel.

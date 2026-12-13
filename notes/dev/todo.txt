@@ -453,3 +453,15 @@
                         For example, set TransformComponent2D::parent to entt::null on surviving children.
                         Every stored entt::entity should refer to a live entity in the registry (or be entt::null)
                         Document this invariant in AGENTS.md when implementing this task.
+
+0129 12.12.2026 (TODO): Line up the names of member variables of structs in ComponentWidgetsTypes.h
+                        and any similar lining up throught the codebase.
+
+0130 12.12.2026 (TODO): Why are enableEntity() and disableEntity() public in class EditorScene?
+                        I think it might make sense to make them private and declare EntityPropertiesGUIWindow as a friend class to EditorScene.
+                        Not sure though. Think it through.
+
+0131 13.12.2026 (TODO): Change the order of parameters of
+                            FileUtils::writeStringToTextFile
+                        I definitely feel like the content should come first and the filepath second,
+                        given the name of the function.

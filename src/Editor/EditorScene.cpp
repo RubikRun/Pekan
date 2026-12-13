@@ -14,6 +14,9 @@
 #include "PolygonGeometryComponent.h"
 #include "LineGeometryComponent.h"
 
+#include "Scene2DSerializer.h"
+#include "Utils/FileUtils.h"
+
 using namespace Pekan::Renderer2D;
 using namespace Pekan::Graphics;
 using namespace Pekan;
@@ -75,6 +78,27 @@ namespace Editor
 	const std::vector<std::string>& EditorScene::getComponentTypesNames()
 	{
 		return s_componentTypesNames;
+	}
+
+	bool EditorScene::saveToFile(const std::string& pkscFilepath) const
+	{
+		// Serialize the scene to a JSON string
+		Scene2DSerializer sceneSerializer;
+		const std::string sceneJson = sceneSerializer.serialize(*this);
+		if (sceneJson.empty())
+		{
+			PK_LOG_ERROR("Failed to serialize editor's scene when trying to save it to file.", "Pekan");
+			return false;
+		}
+
+		// Write the JSON scene to the .pksc file.
+		if (!FileUtils::writeStringToTextFileAtomically(pkscFilepath.c_str(), sceneJson.c_str()))
+		{
+			PK_LOG_ERROR("Failed to write editor's scene to file", "Pekan");
+			return false;
+		}
+
+		return true;
 	}
 
 	// Adds a component of the given type to a given entity if it doesn't already have that component

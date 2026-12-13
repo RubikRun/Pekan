@@ -17,7 +17,7 @@ namespace Editor
 
 		void update(double deltaTime) override;
 
-	public:
+	public: /* functions */
 
 		EditorScene(Pekan::PekanApplication* application) : Pekan::Renderer2D::Scene2D(application) {}
 
@@ -36,6 +36,11 @@ namespace Editor
 
 		// Returns a list of names of component types supported in the editor
 		static const std::vector<std::string>& getComponentTypesNames();
+
+	private: /* functions */
+
+		// Saves the scene to a .pksc file.
+		bool saveToFile(const std::string& pkscFilepath) const;
 
 	private: /* variables */
 

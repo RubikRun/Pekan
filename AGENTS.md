@@ -134,9 +134,13 @@ Follow what the existing files do. Key conventions observed throughout:
     - An internal helper function (e.g. the `Pekan::Logger` functions behind the `PK_LOG_`* macros).
 - **Class layout:** sections are explicitly labeled, e.g. `public: /* functions */`, `private: /* variables */`, `private: /* functions */`. The `init/exit/update/render` (and their `_`-prefixed overrides) are declared **at the top of the class**.
 - **Sequential validation checks** each use a separate early `return false` on failure, followed by a final `return true` after all checks pass.
+  For a function call whose `bool` result indicates success or failure, use an explicit `if` to return `false` on failure and finish with `return true`, even when the call is the last operation.
+  This makes the code easier to debug, the diffs easier to review, and the intent clearer.
 - **Comments are expected.** Most classes, members, and non-trivial functions have a short explanatory comment of what the thing is/does and why (sometimes including edge cases and future considerations). This is a well documented and commented codebase — keep it that way.
+  - Write implementation comments so they can be read in order as a plain-language description of the function's algorithm. Describe the main steps at a higher level than the code. If you need to write an explanation of a decision or related concept, you may do it but always make it clear how it relates to the algorithm step in question.
   - That said, follow the global rule: do **not** add redundant comments that merely restate the code.
 - **C++20 features** are welcome and used (e.g. designated initializers for struct init, `std::string_view`, `constexpr`).
+- Prefer `const` wherever possible, as long as the code stays easy to read.
 - Prefer `glm` types (`glm::vec2`, `glm::mat3`, …) for math.
 
 ### Logging & assertions
@@ -225,6 +229,7 @@ Write **as the author, first person**, as if he typed it that evening. The journ
 - Present tense while working through the thought ("Let's create...", "Now we can..."). Past tense for what already happened ("I copied...", "It worked!").
 - New code does not exist yet at the sentence that introduces it. Write "Let's create `deserializeTransformComponent()`", not "There is a function `deserializeTransformComponent()`". Same for new types, members, and files. Past tense ("I created it", "Done.") only after the entry has walked through creating that thing.
 - When introducing the problem, describe the code's **current, pre-change state in the present tense**, because that is what the author is looking at in that moment. Write "unknown fields are silently ignored", not "unknown fields were being silently ignored". The past tense can make it sound like the problem existed only in some earlier revision. Switch to past tense only after the entry has narrated the change, or when referring to something that genuinely happened earlier.
+- Apply this timeline to each change in the entry. Do not introduce a newly changed behavior as an unqualified present-tense fact, since it can sound like that behavior existed before the change. First describe the old behavior, then walk through changing it. For example, write "`ShaderPreprocessor` doesn't check the result. Let's check it and log an error. Done." Once the change has been introduced, "Now it checks the result" is clear too.
 - Casual, spoken, slightly messy English. Contractions are normal (`let's`, `that's`, `don't`, `I'll`). Fillers he actually uses: "Okay,", "So,", "Now,", "Next,", "Alright,". Closers he actually uses: **"That's it."**, **"Done."**, **"That's about it."**, **"Okay, it works!"**, **"Looks good."**, **"Done. Easy."**
 - Occasional real personality is fine when it fits the moment: "which is stupid tbh", "it's a bit annoying", "Neat!", "Pretty nice.", "gotta admit", "I feel like...". Do not force slang into every paragraph, and do not invent a jokey narrator.
 - Ordinary words for reasoning: "the idea is", "the bottomline is", "pretty straightforward", "a bit weird", "that's not good enough", "this makes no sense". **Do not** use blog/AI diction: "leverage", "robust", "canonical", "idiomatic", "this ensures", "in order to facilitate", "separation of concerns", "hydration", "pipeline", "going forward".
@@ -329,6 +334,7 @@ The first one is a person thinking. The second one is a changelog. Always write 
 - Use precise, consistent terminology in chat replies, commit messages, code comments, and notes. When referring to a specific function, type, or member, use its name in the code. Use terms already established in Pekan's code, comments, notes, or commit messages. Define any necessary new term before you use it.
 - Use simple words and sentence structures. Avoid made-up labels, ambiguous jargon, and wording that makes technical details harder to follow. Prefer clarity and logical coherence, even when the wording sounds a little clumsy.
 - Prefer the simplest solution needed by Pekan today. Avoid generic abstractions, extra template flexibility, or additional data structures unless they solve a concrete current requirement.
+- Base edge-case handling and optimization on problems users report or the author sees in normal Pekan use. Address a likely future problem early on when doing so can save substantial rework later, otherwise it's fine to ignore. It's fine to ignore / postpone a future problem if it's not obvious how it would surface or whether it would surface at all, and if it can be handled in the future as easily as it can now.
 
 ---
 

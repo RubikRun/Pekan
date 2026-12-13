@@ -4364,3 +4364,85 @@ Tried NaN and infinity in a few components, including a polygon vertex. The save
 with the right entity and component in the log. It also saved, loaded and saved a scene with
 all 10 components and got the exact same JSON back. Done.
 }
+
+{
+With that, I consider step 4 of the .pksc plan done.
+
+Let's move on to step 5.
+The first thing to do there, according to the plan, is to add such method to EditorScene:
+    saveToFile(path) — create Scene2DSerializer, call serialize(*this) (abort the save if it returns an empty string),
+                       write the result via FileUtils::writeStringToTextFile().
+
+Okay. Seems chill, let's do it.
+Here's the function signature:
+    void saveToFile(const std::string& filepath) const;
+To implement it we need to create a Scene2DSerializer and call serialize(*this), as per the plan.
+    Scene2DSerializer sceneSerializer;
+    sceneSerializer.serialize(*this);
+
+    {
+    While writing this I wondered why do we need an instance of Scene2DSerializer at all?
+    Why don't we make all the functions inside it static?
+    There are no member variables at all, neither in Scene2DSerializer nor in SceneSerializer,
+    so at first glance it seems meaningless to have these classes be instantiable.
+    I asked Codex about this, because I can't remember the reason why I designed the 2 classes like that.
+    Codex reminded me the reason - it's polymorpishm.
+    We need virtual functions to achieve the "scene-type-specific" logic of the design.
+    We could make all the functions static but then to achieve what polymorphism currently achieves for us
+    we'd have to pass function pointers around, which tbf is not nicer. It's nicer in some aspects,
+    but overall I think polymorphism is the right tool for the job here.
+    }
+
+----------
+13.12.2026
+----------
+
+Next thing from the plan:
+    abort the save if it returns an empty string
+In that case let's change the function signature to return bool
+    bool saveToFile(const std::string& filepath) const;
+When we call serialize() we'd have to, of course, save the result in a string variable:
+    const std::string sceneJson = sceneSerializer.serialize(*this);
+and then if the result is empty, we abort the save:
+    if (sceneJson.empty())
+    {
+        return false;
+    }
+
+Next, from the plan:
+    write the result via FileUtils::writeStringToTextFile().
+Easy. Straightforward.
+    FileUtils::writeStringToTextFile(pkscFilepath.c_str(), sceneJson.c_str());
+
+I think that's it?
+Let's run a quick Codex code review.
+
+Codex found two issues. saveToFile() doesn't return a value after writing the file, and
+FileUtils::writeStringToTextFile() returns void, so we can't tell if the write succeeded.
+
+Let's make writeStringToTextFile() return bool and check for errors when opening, writing,
+and closing the file. saveToFile() can check that result and return false on failure, then
+return true at the end. I prefer this explicit check (instead of directly returning the result of the last function call),
+so I added it to AGENTS.md too.
+
+ShaderPreprocessor calls writeStringToTextFile() in two places and doesn't check the result.
+Let's check it in both places and log an error if writing the shader fails. Done.
+
+Codex checked creating and overwriting a file, and a path that couldn't be opened. The checks passed.
+}
+
+{
+Codex found one more issue with saveToFile(). Opening an existing .pksc for writing
+empties it right away, so we can lose the old scene if the new one fails.
+
+Let's put the write and replace logic in FileUtils so we can use it for other text files too.
+    bool writeStringToTextFileAtomically(const char* filepath, const char* content);
+Resolve the path and append .tmp so the temporary file sits beside the destination.
+Use writeStringToTextFile() to write and close it, then rename it over the original file.
+A leftover .tmp file can just be overwritten, and if writing or renaming fails we try to
+remove the temporary file and return false.
+
+Now saveToFile() calls the new function. I also added a few things to AGENTS.md about
+writing comments that follow the steps of the function, using const, and deciding which
+edge cases are worth handling now. Done.
+}

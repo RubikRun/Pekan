@@ -36,7 +36,10 @@ namespace Graphics
 		if (substitutions.empty())
 		{
 			const std::string glslFilepath = replaceFilepathExtension(pkshadFilepath, ".glsl");
-			FileUtils::writeStringToTextFile(glslFilepath.c_str(), pkshadContent.c_str());
+			if (!FileUtils::writeStringToTextFile(glslFilepath.c_str(), pkshadContent.c_str()))
+			{
+				PK_LOG_ERROR("Failed to write preprocessed shader: " << glslFilepath, "Pekan");
+			}
 			return;
 		}
 
@@ -85,7 +88,10 @@ namespace Graphics
 
 		// Write processed content to a .glsl file corresponding to the given .pkshad file
 		const std::string glslFilepath = replaceFilepathExtension(pkshadFilepath, ".glsl");
-		FileUtils::writeStringToTextFile(glslFilepath.c_str(), glslContent.c_str());
+		if (!FileUtils::writeStringToTextFile(glslFilepath.c_str(), glslContent.c_str()))
+		{
+			PK_LOG_ERROR("Failed to write preprocessed shader: " << glslFilepath, "Pekan");
+		}
 	}
 
 } // namespace Graphics
