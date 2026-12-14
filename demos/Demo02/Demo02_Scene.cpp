@@ -93,14 +93,25 @@ namespace Demo
 			{{-0.5f, -0.5f,  0.5f}, colors[5]}
 		};
 
+		std::string vertexShaderSource;
+		if (!Pekan::FileUtils::readTextFileToString(vertexShaderFilePath, vertexShaderSource))
+		{
+			PK_LOG_ERROR("Failed to read vertex shader from file: " << vertexShaderFilePath, "Pekan");
+		}
+		std::string fragmentShaderSource;
+		if (!Pekan::FileUtils::readTextFileToString(fragmentShaderFilePath, fragmentShaderSource))
+		{
+			PK_LOG_ERROR("Failed to read fragment shader from file: " << fragmentShaderFilePath, "Pekan");
+		}
+
 		m_drawObject.create
 		(
 			m_vertices.data(),
 			m_vertices.size() * sizeof(Vertex),
 			{ { ShaderDataType::Float3, "position" }, { ShaderDataType::Float3, "color" } },
 			BufferDataUsage::DynamicDraw,
-			Pekan::FileUtils::readTextFileToString(vertexShaderFilePath).c_str(),
-			Pekan::FileUtils::readTextFileToString(fragmentShaderFilePath).c_str()
+			vertexShaderSource.c_str(),
+			fragmentShaderSource.c_str()
 		);
 		m_drawObject.setIndexData(indices, sizeof(indices), BufferDataUsage::StaticDraw);
 

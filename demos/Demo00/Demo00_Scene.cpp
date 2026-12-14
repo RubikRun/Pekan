@@ -26,13 +26,24 @@ namespace Demo
 			1, 2, 3   // second triangle
 		};
 
+		std::string vertexShaderSource;
+		if (!Pekan::FileUtils::readTextFileToString(vertexShaderFilePath, vertexShaderSource))
+		{
+			PK_LOG_ERROR("Failed to read vertex shader from file: " << vertexShaderFilePath, "Pekan");
+		}
+		std::string fragmentShaderSource;
+		if (!Pekan::FileUtils::readTextFileToString(fragmentShaderFilePath, fragmentShaderSource))
+		{
+			PK_LOG_ERROR("Failed to read fragment shader from file: " << fragmentShaderFilePath, "Pekan");
+		}
+
 		m_drawObject.create
 		(
 			vertices, sizeof(vertices),
 			{ { ShaderDataType::Float2, "position" }, { ShaderDataType::Float4, "color" } },
 			BufferDataUsage::StaticDraw,
-			Pekan::FileUtils::readTextFileToString(vertexShaderFilePath).c_str(),
-			Pekan::FileUtils::readTextFileToString(fragmentShaderFilePath).c_str()
+			vertexShaderSource.c_str(),
+			fragmentShaderSource.c_str()
 		);
 		m_drawObject.setIndexData(indices, sizeof(indices), BufferDataUsage::StaticDraw);
 

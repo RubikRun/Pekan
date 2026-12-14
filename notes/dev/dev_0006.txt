@@ -4446,3 +4446,58 @@ Now saveToFile() calls the new function. I also added a few things to AGENTS.md 
 writing comments that follow the steps of the function, using const, and deciding which
 edge cases are worth handling now. Done.
 }
+
+{
+Next part of step 5 is this:
+    loadFromFile(path) — transactional: the live scene is never mutated until the file is fully parsed.
+        1. Read the file via FileUtils::readTextFileToString().
+        2. Construct a staging EditorScene locally.
+        3. Call deserialize(staging, json). On false, log and return — the live scene is untouched.
+        4. On success: call this->clear(), then this->adoptFrom(std::move(staging)).
+
+Let's create the function in EditorScene:
+    bool loadFromFile(const std::string& pkscFilepath);
+First thing, we have to read the file with FileUtils::readTextFileToString():
+    const std::string sceneJson = FileUtils::readTextFileToString(pkscFilepath.c_str());
+What about handling errors here? The function readTextFileToString returns an empty string on error.
+That's not particularly nice because what if the file just happens to be empty?
+How can we distinguish an empty file from an error?
+Let's fix that now.
+Let's make readTextFileToString return bool and have an output parameter for the content of the file
+instead of returning it.
+Here's the new signature for it:
+    bool readTextFileToString(const char* filepath, std::string& content);
+Now we need to update all call sites, there are quite a few of them.
+Asked Codex to update the call sites.
+
+----------
+14.12.2026
+----------
+
+Going through the call sites that Codex updated.
+Changed a few things. Seems ok now.
+So, readTextFileToString() is updated, done with that now.
+
+Let's continue with the implementation of loadFromFile.
+The next 2 substeps, according to the plan, are:
+    2. Construct a staging EditorScene locally.
+    3. Call deserialize(staging, json). On false, log and return — the live scene is untouched
+Sounds straightforward. I think it's just this:
+    const Scene2DSerializer sceneSerializer;
+    EditorScene stagingScene(m_application);
+    if (!sceneSerializer.deserialize(sceneJson, stagingScene))
+    {
+        PK_LOG_ERROR("Failed to deserialize a scene from a file to load in the editor.", "Pekan");
+        return false;
+    }
+The only interesting thing here is that EditorScene needs a pointer to the application
+in its constructor so we pass m_application which is the application of the real EditorScene,
+so the staging scene belongs to the same application as the real EditorScene.
+
+Let's do the next substep as well:
+    On success: call this->clear(), then this->adoptFrom(std::move(staging)).
+I think it's literally just this:
+    clear();
+    adoptFrom(std::move(stagingScene));
+
+}

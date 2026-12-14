@@ -42,6 +42,9 @@ namespace Editor
 		// Saves the scene to a .pksc file.
 		bool saveToFile(const std::string& pkscFilepath) const;
 
+		// Loads the scene from a .pksc file.
+		bool loadFromFile(const std::string& pkscFilepath);
+
 	private: /* variables */
 
 		// Scene's underlying ECS registry

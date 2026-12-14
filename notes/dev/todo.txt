@@ -465,3 +465,7 @@
                             FileUtils::writeStringToTextFile
                         I definitely feel like the content should come first and the filepath second,
                         given the name of the function.
+
+0132 14.12.2026 (TODO): Change the sender of PK_LOG_ERROR and other logging calls in demos
+                        to "Demo". Currently it's "Pekan". Sender "Pekan" must be reserved
+                        for logging from the engine itself, not from application code.

@@ -117,6 +117,17 @@ namespace Renderer2D
 		// Get sprite's vertices
 		SpriteVertex vertices[4];
 		getVerticesWorld(registry, sprite, transform, vertices);
+		std::string vertexShaderSource;
+		if (!FileUtils::readTextFileToString(VERTEX_SHADER_FILEPATH, vertexShaderSource))
+		{
+			PK_LOG_ERROR("Failed to read the vertex shader used to render sprites. File: " << VERTEX_SHADER_FILEPATH, "Pekan");
+		}
+		std::string fragmentShaderSource;
+		if (!FileUtils::readTextFileToString(FRAGMENT_SHADER_FILEPATH, fragmentShaderSource))
+		{
+			PK_LOG_ERROR("Failed to read the fragment shader used to render sprites. File: " << FRAGMENT_SHADER_FILEPATH, "Pekan");
+		}
+
 		// Create draw object with sprite's vertices
 		drawObject.create
 		(
@@ -127,8 +138,8 @@ namespace Renderer2D
 				{ ShaderDataType::Float2, "textureCoordinates" }
 			},
 			BufferDataUsage::DynamicDraw,
-			FileUtils::readTextFileToString(VERTEX_SHADER_FILEPATH).c_str(),
-			FileUtils::readTextFileToString(FRAGMENT_SHADER_FILEPATH).c_str()
+			vertexShaderSource.c_str(),
+			fragmentShaderSource.c_str()
 		);
 		// Set draw object's index data for a sprite formed by two triangles
 		static constexpr unsigned indices[6] = { 0, 1, 2, 0, 2, 3 };
@@ -156,6 +167,17 @@ namespace Renderer2D
 		// Get sprite's world vertices
 		SpriteVertex vertices[4];
 		getVerticesLocal(registry, sprite, vertices);
+		std::string vertexShaderSource;
+		if (!FileUtils::readTextFileToString(VERTEX_SHADER_FILEPATH, vertexShaderSource))
+		{
+			PK_LOG_ERROR("Failed to read the vertex shader used to render sprites. File: " << VERTEX_SHADER_FILEPATH, "Pekan");
+		}
+		std::string fragmentShaderSource;
+		if (!FileUtils::readTextFileToString(FRAGMENT_SHADER_FILEPATH, fragmentShaderSource))
+		{
+			PK_LOG_ERROR("Failed to read the fragment shader used to render sprites. File: " << FRAGMENT_SHADER_FILEPATH, "Pekan");
+		}
+
 		// Create draw object with sprite's vertices
 		drawObject.create
 		(
@@ -166,8 +188,8 @@ namespace Renderer2D
 				{ ShaderDataType::Float2, "textureCoordinates" }
 			},
 			BufferDataUsage::DynamicDraw,
-			FileUtils::readTextFileToString(VERTEX_SHADER_FILEPATH).c_str(),
-			FileUtils::readTextFileToString(FRAGMENT_SHADER_FILEPATH).c_str()
+			vertexShaderSource.c_str(),
+			fragmentShaderSource.c_str()
 		);
 		// Set draw object's index data for a sprite formed by two triangles
 		static constexpr unsigned indices[6] = { 0, 1, 2, 0, 2, 3 };

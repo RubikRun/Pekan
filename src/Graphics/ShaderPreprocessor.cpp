@@ -29,7 +29,12 @@ namespace Graphics
 		}
 
 		// Read .pkshad file
-		const std::string pkshadContent = FileUtils::readTextFileToString(pkshadFilepath.c_str());
+		std::string pkshadContent;
+		if (!FileUtils::readTextFileToString(pkshadFilepath.c_str(), pkshadContent))
+		{
+			PK_LOG_ERROR("Failed to read shader to preprocess from file: " << pkshadFilepath, "Pekan");
+			return;
+		}
 
 		// If we have no substitutions,
 		// just write .pkshad file's contents into a corresponding .glsl file

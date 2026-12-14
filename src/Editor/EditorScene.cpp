@@ -83,7 +83,7 @@ namespace Editor
 	bool EditorScene::saveToFile(const std::string& pkscFilepath) const
 	{
 		// Serialize the scene to a JSON string
-		Scene2DSerializer sceneSerializer;
+		const Scene2DSerializer sceneSerializer;
 		const std::string sceneJson = sceneSerializer.serialize(*this);
 		if (sceneJson.empty())
 		{
@@ -97,6 +97,33 @@ namespace Editor
 			PK_LOG_ERROR("Failed to write editor's scene to file", "Pekan");
 			return false;
 		}
+
+		return true;
+	}
+
+	bool EditorScene::loadFromFile(const std::string& pkscFilepath)
+	{
+		// Read the scene JSON as a string from the .pksc file
+		std::string sceneJson;
+		if (!FileUtils::readTextFileToString(pkscFilepath.c_str(), sceneJson))
+		{
+			PK_LOG_ERROR("Failed to read editor's scene from file: " << pkscFilepath, "Pekan");
+			return false;
+		}
+
+		// Deserialize the JSON string to a temporary staging scene
+		const Scene2DSerializer sceneSerializer;
+		EditorScene stagingScene(m_application);
+		if (!sceneSerializer.deserialize(sceneJson, stagingScene))
+		{
+			PK_LOG_ERROR("Failed to deserialize a scene from a file to load in the editor.", "Pekan");
+			return false;
+		}
+
+		// If the JSON string was successfully deserialized into the staging scene
+		// we want to clear the real editor scene and move the staging scene in its place.
+		clear();
+		adoptFrom(std::move(stagingScene));
 
 		return true;
 	}

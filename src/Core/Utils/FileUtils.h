@@ -7,8 +7,9 @@ namespace Pekan
 namespace FileUtils
 {
 
-	// Reads a text file's contents into a string
-	std::string readTextFileToString(const char* filepath);
+	// Reads a text file's content into a string.
+	// Returns true if the file was read successfully.
+	bool readTextFileToString(const char* filepath, std::string& content);
 
 	// Writes a string into a text file.
 	// If the file doesn't exist, it will be created.

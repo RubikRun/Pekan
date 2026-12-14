@@ -1,5 +1,6 @@
 #include "Snake.h"
 #include "Utils/FileUtils.h"
+#include "PekanLogger.h"
 
 constexpr const char* const vertexShaderFilePath = "resources/03_snake_vertexShader.glsl";
 constexpr const char* const fragmentShaderFilePath = "resources/03_snake_fragmentShader.glsl";
@@ -78,14 +79,25 @@ namespace Demo
 			12, 13, 14, 14, 15, 12
 		};
 
+		std::string vertexShaderSource;
+		if (!Pekan::FileUtils::readTextFileToString(vertexShaderFilePath, vertexShaderSource))
+		{
+			PK_LOG_ERROR("Failed to read the vertex shader used to render the snake. File: " << vertexShaderFilePath, "Pekan");
+		}
+		std::string fragmentShaderSource;
+		if (!Pekan::FileUtils::readTextFileToString(fragmentShaderFilePath, fragmentShaderSource))
+		{
+			PK_LOG_ERROR("Failed to read the fragment shader used to render the snake. File: " << fragmentShaderFilePath, "Pekan");
+		}
+
 		m_drawObject.create
 		(
 			m_vertices.data(),
 			m_vertices.size() * sizeof(int),
 			{ { ShaderDataType::Int2, "position" } },
 			BufferDataUsage::DynamicDraw,
-			Pekan::FileUtils::readTextFileToString(vertexShaderFilePath).c_str(),
-			Pekan::FileUtils::readTextFileToString(fragmentShaderFilePath).c_str()
+			vertexShaderSource.c_str(),
+			fragmentShaderSource.c_str()
 		);
 		m_drawObject.setIndexData(m_indices.data(), m_indices.size() * sizeof(int), BufferDataUsage::DynamicDraw);
 

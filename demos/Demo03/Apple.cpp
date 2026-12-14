@@ -2,6 +2,7 @@
 #include "Snake.h"
 
 #include "Utils/FileUtils.h"
+#include "PekanLogger.h"
 #include "Utils/RandomizationUtils.h"
 
 constexpr const char* const vertexShaderFilePath = "resources/03_apple_vertexShader.glsl";
@@ -43,14 +44,25 @@ namespace Demo
 			2, 3, 0
 		};
 
+		std::string vertexShaderSource;
+		if (!Pekan::FileUtils::readTextFileToString(vertexShaderFilePath, vertexShaderSource))
+		{
+			PK_LOG_ERROR("Failed to read the vertex shader used to render apples. File: " << vertexShaderFilePath, "Pekan");
+		}
+		std::string fragmentShaderSource;
+		if (!Pekan::FileUtils::readTextFileToString(fragmentShaderFilePath, fragmentShaderSource))
+		{
+			PK_LOG_ERROR("Failed to read the fragment shader used to render apples. File: " << fragmentShaderFilePath, "Pekan");
+		}
+
 		m_drawObject.create
 		(
 			m_vertices.data(),
 			8 * sizeof(int),
 			{ { ShaderDataType::Int2, "position" } },
 			BufferDataUsage::DynamicDraw,
-			Pekan::FileUtils::readTextFileToString(vertexShaderFilePath).c_str(),
-			Pekan::FileUtils::readTextFileToString(fragmentShaderFilePath).c_str()
+			vertexShaderSource.c_str(),
+			fragmentShaderSource.c_str()
 		);
 		m_drawObject.setIndexData(indices, 6 * sizeof(int), BufferDataUsage::StaticDraw);
 

@@ -22,11 +22,22 @@ namespace Demo
 		RenderState::enableBlending();
 		RenderState::setBlendFunction(BlendFactor::SrcAlpha, BlendFactor::OneMinusSrcAlpha);
 
+		std::string vertexShaderSource;
+		if (!Pekan::FileUtils::readTextFileToString(vertexShaderFilePath, vertexShaderSource))
+		{
+			PK_LOG_ERROR("Failed to read vertex shader from file: " << vertexShaderFilePath, "Pekan");
+		}
+		std::string fragmentShaderSource;
+		if (!Pekan::FileUtils::readTextFileToString(fragmentShaderFilePath, fragmentShaderSource))
+		{
+			PK_LOG_ERROR("Failed to read fragment shader from file: " << fragmentShaderFilePath, "Pekan");
+		}
+
 		m_drawObject.create
 		(
 			{ { ShaderDataType::Float2, "position" }, { ShaderDataType::Float4, "color" } },
-			Pekan::FileUtils::readTextFileToString(vertexShaderFilePath).c_str(),
-			Pekan::FileUtils::readTextFileToString(fragmentShaderFilePath).c_str()
+			vertexShaderSource.c_str(),
+			fragmentShaderSource.c_str()
 		);
 
 		t = 0.0f;

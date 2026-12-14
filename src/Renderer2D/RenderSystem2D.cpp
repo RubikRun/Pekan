@@ -136,6 +136,17 @@ namespace Renderer2D
 		DrawObject& drawObject    // draw object to create
 	)
 	{
+		std::string vertexShaderSource;
+		if (!FileUtils::readTextFileToString(SHAPE_WITH_SOLID_COLOR_MATERIAL_VERTEX_SHADER_FILEPATH, vertexShaderSource))
+		{
+			PK_LOG_ERROR("Failed to read the vertex shader used to render shapes with a solid color material. File: " << SHAPE_WITH_SOLID_COLOR_MATERIAL_VERTEX_SHADER_FILEPATH, "Pekan");
+		}
+		std::string fragmentShaderSource;
+		if (!FileUtils::readTextFileToString(SHAPE_WITH_SOLID_COLOR_MATERIAL_FRAGMENT_SHADER_FILEPATH, fragmentShaderSource))
+		{
+			PK_LOG_ERROR("Failed to read the fragment shader used to render shapes with a solid color material. File: " << SHAPE_WITH_SOLID_COLOR_MATERIAL_FRAGMENT_SHADER_FILEPATH, "Pekan");
+		}
+
 		// Create draw object with given vertices
 		drawObject.create
 		(
@@ -146,8 +157,8 @@ namespace Renderer2D
 				{ ShaderDataType::Float4, "color" }
 			},
 			BufferDataUsage::StaticDraw,
-			FileUtils::readTextFileToString(SHAPE_WITH_SOLID_COLOR_MATERIAL_VERTEX_SHADER_FILEPATH).c_str(),
-			FileUtils::readTextFileToString(SHAPE_WITH_SOLID_COLOR_MATERIAL_FRAGMENT_SHADER_FILEPATH).c_str()
+			vertexShaderSource.c_str(),
+			fragmentShaderSource.c_str()
 		);
 		// Set given indices to the draw object
 		drawObject.setIndexData(indices, sizeof(unsigned) * indicesCount, BufferDataUsage::StaticDraw);
@@ -453,6 +464,17 @@ namespace Renderer2D
 		// Get vertex positions into the vertices array
 		LineSystem::getVertexPositionsWorld(registry, entity, vertices, sizeof(VertexOfLine), 0);
 
+		std::string vertexShaderSource;
+		if (!FileUtils::readTextFileToString(LINE_VERTEX_SHADER_FILEPATH, vertexShaderSource))
+		{
+			PK_LOG_ERROR("Failed to read the vertex shader used to render lines. File: " << LINE_VERTEX_SHADER_FILEPATH, "Pekan");
+		}
+		std::string fragmentShaderSource;
+		if (!FileUtils::readTextFileToString(LINE_FRAGMENT_SHADER_FILEPATH, fragmentShaderSource))
+		{
+			PK_LOG_ERROR("Failed to read the fragment shader used to render lines. File: " << LINE_FRAGMENT_SHADER_FILEPATH, "Pekan");
+		}
+
 		// Create draw object with line's vertices
 		DrawObject drawObject;
 		drawObject.create
@@ -460,8 +482,8 @@ namespace Renderer2D
 			vertices, 2 * sizeof(VertexOfLine),
 			{ { ShaderDataType::Float2, "position" } },
 			BufferDataUsage::StaticDraw,
-			FileUtils::readTextFileToString(LINE_VERTEX_SHADER_FILEPATH).c_str(),
-			FileUtils::readTextFileToString(LINE_FRAGMENT_SHADER_FILEPATH).c_str()
+			vertexShaderSource.c_str(),
+			fragmentShaderSource.c_str()
 		);
 
 		// Set draw object's shader uniforms
@@ -488,6 +510,17 @@ namespace Renderer2D
 		// Get vertex positions into the vertices array
 		LineSystem::getVertexPositionsLocal(registry, entity, vertices, sizeof(VertexOfLine), 0);
 
+		std::string vertexShaderSource;
+		if (!FileUtils::readTextFileToString(LINE_VERTEX_SHADER_FILEPATH, vertexShaderSource))
+		{
+			PK_LOG_ERROR("Failed to read the vertex shader used to render lines. File: " << LINE_VERTEX_SHADER_FILEPATH, "Pekan");
+		}
+		std::string fragmentShaderSource;
+		if (!FileUtils::readTextFileToString(LINE_FRAGMENT_SHADER_FILEPATH, fragmentShaderSource))
+		{
+			PK_LOG_ERROR("Failed to read the fragment shader used to render lines. File: " << LINE_FRAGMENT_SHADER_FILEPATH, "Pekan");
+		}
+
 		// Create draw object with line's vertices
 		DrawObject drawObject;
 		drawObject.create
@@ -495,8 +528,8 @@ namespace Renderer2D
 			vertices, 2 * sizeof(VertexOfLine),
 			{ { ShaderDataType::Float2, "position" } },
 			BufferDataUsage::StaticDraw,
-			FileUtils::readTextFileToString(LINE_VERTEX_SHADER_FILEPATH).c_str(),
-			FileUtils::readTextFileToString(LINE_FRAGMENT_SHADER_FILEPATH).c_str()
+			vertexShaderSource.c_str(),
+			fragmentShaderSource.c_str()
 		);
 
 		// Set draw object's shader uniforms

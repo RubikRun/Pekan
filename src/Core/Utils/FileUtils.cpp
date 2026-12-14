@@ -12,12 +12,12 @@ namespace Pekan
 namespace FileUtils
 {
 
-	std::string readTextFileToString(const char* filepath)
+	bool readTextFileToString(const char* filepath, std::string& content)
 	{
 		std::ifstream file(filepath);
 		if (!file.is_open()) {
 			PK_LOG_ERROR("Failed to open file for reading: " << filepath, "Pekan");
-			return std::string();
+			return false;
 		}
 
 		std::ostringstream buffer;
@@ -29,7 +29,8 @@ namespace FileUtils
 			PK_LOG_ERROR("Failed to close file: " << filepath, "Pekan");
 		}
 
-		return buffer.str();
+		content = buffer.str();
+		return true;
 	}
 
 	bool writeStringToTextFile(const char* filepath, const char* content)

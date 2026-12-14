@@ -99,14 +99,21 @@ namespace Graphics
 			}
 		}
 
+		std::string vertexShaderSource;
+		if (!FileUtils::readTextFileToString(VERTEX_SHADER_FILEPATH, vertexShaderSource))
+		{
+			PK_LOG_ERROR("Failed to read post processor's vertex shader from file: " << VERTEX_SHADER_FILEPATH, "Pekan");
+		}
+		std::string postProcessingShaderSource;
+		if (!FileUtils::readTextFileToString(postProcessingShaderFilepath, postProcessingShaderSource))
+		{
+			PK_LOG_ERROR("Failed to read post processor's fragment shader from file: " << postProcessingShaderFilepath, "Pekan");
+		}
+
 		// If draw object is already created, just set new shader source
 		if (g_drawObject.isValid())
 		{
-			g_drawObject.setShaderSource
-			(
-				FileUtils::readTextFileToString(VERTEX_SHADER_FILEPATH).c_str(),
-				FileUtils::readTextFileToString(postProcessingShaderFilepath).c_str()
-			);
+			g_drawObject.setShaderSource(vertexShaderSource.c_str(), postProcessingShaderSource.c_str());
 			return;
 		}
 
@@ -117,8 +124,8 @@ namespace Graphics
 			RECTANGLE_VERTICES, 4 * 2 * 2 * sizeof(float),
 			{ { ShaderDataType::Float2, "position" }, { ShaderDataType::Float2, "textureCoordinates"} },
 			BufferDataUsage::StaticDraw,
-			FileUtils::readTextFileToString(VERTEX_SHADER_FILEPATH).c_str(),
-			FileUtils::readTextFileToString(postProcessingShaderFilepath).c_str()
+			vertexShaderSource.c_str(),
+			postProcessingShaderSource.c_str()
 		);
 		g_drawObject.setIndexData(RECTANGLE_INDICES, 6 * sizeof(unsigned), BufferDataUsage::StaticDraw);
 		// Set "screenTexture" uniform inside the shader to 0,

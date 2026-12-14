@@ -115,13 +115,24 @@ namespace Demo
 
 		m_shaderIdx = m_guiWindow->getShaderIdx();
 
+		std::string vertexShaderSource;
+		if (!Pekan::FileUtils::readTextFileToString(VERTEX_SHADER_FILEPATHS[m_shaderIdx], vertexShaderSource))
+		{
+			PK_LOG_ERROR("Failed to read vertex shader from file: " << VERTEX_SHADER_FILEPATHS[m_shaderIdx], "Demo04");
+		}
+		std::string fragmentShaderSource;
+		if (!Pekan::FileUtils::readTextFileToString(FRAGMENT_SHADER_FILEPATHS[m_shaderIdx], fragmentShaderSource))
+		{
+			PK_LOG_ERROR("Failed to read fragment shader from file: " << FRAGMENT_SHADER_FILEPATHS[m_shaderIdx], "Demo04");
+		}
+
 		m_drawObject.create
 		(
 			vertices, sizeof(vertices),
 			{ { ShaderDataType::Float2, "position" }, { ShaderDataType::Float2, "texCoord" } },
 			BufferDataUsage::StaticDraw,
-			Pekan::FileUtils::readTextFileToString(VERTEX_SHADER_FILEPATHS[m_shaderIdx]).c_str(),
-			Pekan::FileUtils::readTextFileToString(FRAGMENT_SHADER_FILEPATHS[m_shaderIdx]).c_str()
+			vertexShaderSource.c_str(),
+			fragmentShaderSource.c_str()
 		);
 		m_drawObject.setIndexData(indices, sizeof(indices), BufferDataUsage::StaticDraw);
 
@@ -209,11 +220,22 @@ namespace Demo
 			if (m_shaderIdx != guiShaderIdx)
 			{
 				m_shaderIdx = guiShaderIdx;
+				std::string vertexShaderSource;
+				if (!Pekan::FileUtils::readTextFileToString(VERTEX_SHADER_FILEPATHS[m_shaderIdx], vertexShaderSource))
+				{
+					PK_LOG_ERROR("Failed to read vertex shader from file: " << VERTEX_SHADER_FILEPATHS[m_shaderIdx], "Demo04");
+				}
+				std::string fragmentShaderSource;
+				if (!Pekan::FileUtils::readTextFileToString(FRAGMENT_SHADER_FILEPATHS[m_shaderIdx], fragmentShaderSource))
+				{
+					PK_LOG_ERROR("Failed to read fragment shader from file: " << FRAGMENT_SHADER_FILEPATHS[m_shaderIdx], "Demo04");
+				}
+
 				// then set new shader's source code
 				m_drawObject.setShaderSource
 				(
-					Pekan::FileUtils::readTextFileToString(VERTEX_SHADER_FILEPATHS[m_shaderIdx]).c_str(),
-					Pekan::FileUtils::readTextFileToString(FRAGMENT_SHADER_FILEPATHS[m_shaderIdx]).c_str()
+					vertexShaderSource.c_str(),
+					fragmentShaderSource.c_str()
 				);
 				// We need to set textures again after changing the shader
 				m_drawObject.setTextureImage(m_image0, "uTex0", 0);
