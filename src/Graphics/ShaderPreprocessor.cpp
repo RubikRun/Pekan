@@ -21,7 +21,7 @@ namespace Graphics
 		return filepath.substr(0, dotPos) + newExtension;
 	}
 
-	void ShaderPreprocessor::preprocess(const std::string& pkshadFilepath, const std::unordered_map<std::string, std::string>& substitutions)
+	bool ShaderPreprocessor::preprocess(const std::string& pkshadFilepath, const std::unordered_map<std::string, std::string>& substitutions)
 	{
 		if (pkshadFilepath.substr(pkshadFilepath.size() - 7) != ".pkshad")
 		{
@@ -33,7 +33,7 @@ namespace Graphics
 		if (!FileUtils::readTextFileToString(pkshadFilepath.c_str(), pkshadContent))
 		{
 			PK_LOG_ERROR("Failed to read shader to preprocess from file: " << pkshadFilepath, "Pekan");
-			return;
+			return false;
 		}
 
 		// If we have no substitutions,
@@ -44,8 +44,9 @@ namespace Graphics
 			if (!FileUtils::writeStringToTextFile(glslFilepath.c_str(), pkshadContent.c_str()))
 			{
 				PK_LOG_ERROR("Failed to write preprocessed shader: " << glslFilepath, "Pekan");
+				return false;
 			}
-			return;
+			return true;
 		}
 
 		std::string glslContent = pkshadContent;
@@ -96,7 +97,9 @@ namespace Graphics
 		if (!FileUtils::writeStringToTextFile(glslFilepath.c_str(), glslContent.c_str()))
 		{
 			PK_LOG_ERROR("Failed to write preprocessed shader: " << glslFilepath, "Pekan");
+			return false;
 		}
+		return true;
 	}
 
 } // namespace Graphics

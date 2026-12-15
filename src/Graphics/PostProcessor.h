@@ -31,6 +31,7 @@ namespace Graphics
 
 		// Returns (a pointer to) underlying shader.
 		// Can be used to set uniforms.
+		// Returns nullptr if no post-processing shader has been set.
 		static Shader* getShader();
 
 	private:

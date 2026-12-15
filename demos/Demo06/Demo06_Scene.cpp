@@ -155,7 +155,7 @@ namespace Demo
 		createCameras();
 		createShapes();
 
-		ShaderPreprocessor::preprocess
+		const bool shaderPreprocessed = ShaderPreprocessor::preprocess
 		(
 			POST_PROCESSING_SHADER_FILEPATH_PKSHAD,
 			{
@@ -164,7 +164,10 @@ namespace Demo
 			}
 		);
 
-		PostProcessor::setPostProcessingShader(POST_PROCESSING_SHADER_FILEPATH_GLSL);
+		if (shaderPreprocessed)
+		{
+			PostProcessor::setPostProcessingShader(POST_PROCESSING_SHADER_FILEPATH_GLSL);
+		}
 
 		// Initialize previous enabled states of shape types,
 		// set them to opposite of current states so that in the first update() call,
@@ -620,7 +623,10 @@ namespace Demo
 	void Demo06_Scene::updatePps()
 	{
 		Shader* postProcessorShader = PostProcessor::getShader();
-		PK_ASSERT_QUICK(postProcessorShader != nullptr);
+		if (postProcessorShader == nullptr)
+		{
+			return;
+		}
 		static float kernel[9];
 		const int ppsIndex = m_guiWindow->getPpsIndex();
 		switch (ppsIndex)

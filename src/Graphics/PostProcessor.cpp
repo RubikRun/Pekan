@@ -201,12 +201,12 @@ namespace Graphics
 
 	Shader* PostProcessor::getShader()
 	{
-		PK_ASSERT(g_isInitialized, "Trying to get shader from PostProcessor but it's not yet initialized.", "Pekan");
 		// If there is no post-processing shader set, return null
 		if (!g_hasSetPostProcessingShader)
 		{
 			return nullptr;
 		}
+		PK_ASSERT(g_isInitialized, "Trying to get shader from PostProcessor but it's not yet initialized.", "Pekan");
 		PK_ASSERT(g_drawObject.isValid(), "Trying to get shader from PostProcessor but underlying draw object is not valid.", "Pekan");
 
 		return &g_drawObject.getShader();

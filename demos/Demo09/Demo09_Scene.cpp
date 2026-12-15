@@ -150,10 +150,7 @@ namespace Demo
 		createLine3();
 		createCamera();
 
-		if (!initPps())
-		{
-			return false;
-		}
+		initPps();
 
 		return true;
 	}
@@ -572,9 +569,9 @@ namespace Demo
 		getRegistry().emplace<CameraComponent2D>(m_camera, cameraComponent);
 	}
 
-	bool Demo09_Scene::initPps()
+	void Demo09_Scene::initPps()
 	{
-		ShaderPreprocessor::preprocess
+		const bool shaderPreprocessed = ShaderPreprocessor::preprocess
 		(
 			POST_PROCESSING_SHADER_FILEPATH_PKSHAD,
 			{
@@ -583,15 +580,19 @@ namespace Demo
 			}
 		);
 
-		PostProcessor::setPostProcessingShader(POST_PROCESSING_SHADER_FILEPATH_GLSL);
-
-		return true;
+		if (shaderPreprocessed)
+		{
+			PostProcessor::setPostProcessingShader(POST_PROCESSING_SHADER_FILEPATH_GLSL);
+		}
 	}
 
 	void Demo09_Scene::updatePps()
 	{
 		Shader* postProcessorShader = PostProcessor::getShader();
-		PK_ASSERT_QUICK(postProcessorShader != nullptr);
+		if (postProcessorShader == nullptr)
+		{
+			return;
+		}
 		static float kernel[9];
 		const int ppsIndex = m_guiWindow->getPpsIndex();
 		switch (ppsIndex)

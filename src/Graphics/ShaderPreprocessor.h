@@ -20,7 +20,8 @@ namespace Graphics
 		// Preprocesses a .pkshad file containing a Pekan shader, using a given list of substitutions.
 		// Generates a corresponding .glsl file with the resulting shader
 		// in the same path, same name, with .glsl extension.
-		static void preprocess(const std::string& pkshadFilepath, const std::unordered_map<std::string, std::string>& substitutions);
+		// Returns true if the .glsl file was written successfully.
+		static bool preprocess(const std::string& pkshadFilepath, const std::unordered_map<std::string, std::string>& substitutions);
 	};
 
 } // namespace Graphics

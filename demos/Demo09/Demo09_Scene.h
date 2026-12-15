@@ -35,7 +35,7 @@ namespace Demo
 		void createLine3();
 		void createCamera();
 		// Initializes the post-processing shader
-		bool initPps();
+		void initPps();
 
 		// Updates the post-processing shader
 		void updatePps();

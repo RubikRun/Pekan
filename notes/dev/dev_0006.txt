@@ -4501,3 +4501,25 @@ I think it's literally just this:
     adoptFrom(std::move(stagingScene));
 
 }
+
+----------
+15.12.2026
+----------
+
+{
+I asked Codex to code review these last few things that I did.
+
+The first issue it found is not related with the .pksc plan, but with the changed signature of readTextFileToString.
+Now that readTextFileToString can report errors, this issue surfaced. It's the following:
+If ShaderPreprocessor::preprocess() fails to read the
+.pkshad file, Demo06 and Demo09 still load the old .glsl file. This old .glsl file can have sampling
+offsets for a different window size, which is problematic.
+
+Let's make preprocess() return a bool and only set the shader if we could read the source
+and write the output. A failed scene init still leaves the scene in the update loop, so
+let's keep drawing without post-processing if either step fails. PostProcessor::getShader()
+can return nullptr when there's no shader, and the demos can skip updating the uniforms.
+
+Codex checked a missing source with an old .glsl file in place, a failed write, and a
+successful write. Works as expected. Done.
+}
