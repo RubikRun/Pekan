@@ -4523,3 +4523,17 @@ can return nullptr when there's no shader, and the demos can skip updating the u
 Codex checked a missing source with an old .glsl file in place, a failed write, and a
 successful write. Works as expected. Done.
 }
+
+----------
+16.12.2026
+----------
+
+{
+Codex found another issue in ShaderPreprocessor::preprocess(). When a placeholder has no closing "}}",
+we log an error but still write the malformed shader to the .glsl file and return true.
+That means Demo06 and Demo09 try to use it instead of skipping post-processing.
+
+Let's return false as soon as we find the malformed placeholder, before writing the .glsl file.
+Codex made the change and checked that a failed preprocessing leaves an existing .glsl file alone
+and doesn't create a new one. It also checked that valid shaders still preprocess correctly. Done.
+}

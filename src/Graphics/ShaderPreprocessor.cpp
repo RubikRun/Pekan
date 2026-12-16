@@ -67,7 +67,7 @@ namespace Graphics
 			if (end == std::string::npos)
 			{
 				PK_LOG_ERROR("Failed to preprocess a .pkshad file because of a wrongly formatted placeholder: " << pkshadFilepath, "Pekan");
-				break;
+				return false;
 			}
 			// Extract placeholder from between "{{" and "}}"
 			const std::string placeholder = glslContent.substr(start + 2, end - (start + 2));
