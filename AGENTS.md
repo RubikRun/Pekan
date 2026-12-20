@@ -255,6 +255,8 @@ Match **length to the size of the thought**:
 - A new function or a small restructure → a short walkthrough (problem → what we changed → the key snippet → done).
 - A new system (events, post-processing, `deserialize()`, a gnarly optimization) → long. Numbered steps, helper by helper, the exact loop, the edge case. This is normal. Do not compress a design-heavy day into a bullet summary.
 
+When writing for the author, aim for a shorter entry than he would write himself for the same amount of work. Keep the decisions and the reasoning behind them concise.
+
 Skip details he would skip: surrounding architecture that hasn't changed, and "those details are not important, and quite straightforward, so leaving it at that." Do **not** skip the decision that was actually made, even if it looks small (why `enabled` defaults to true, why the map is filled before the second loop, why a function is `protected` not `public`).
 
 He often records a **failed or rejected approach** first, then the one that landed. Keep that when it happened. He also notes leftover work as a new TO-DO item instead of doing it now.
@@ -305,8 +307,8 @@ The first one is a person thinking. The second one is a changelog. Always write 
 - **Subject style:** a single line, **capitalized, imperative-ish**, no trailing period. Leading verbs seen: `Add`, `Fix`, `Implement`, `Rename`, `Use`, `Make`, `Move`, `Remove`, `Replace`, `Integrate`, `Setup`, `Update`.
   - Examples: `Implement SceneSerializer::serialize()`, `Fix bug in Snake game (Demo03) where snake grows twice when eating an apple`, `Rename class RenderObject to DrawObject; Rename directory RenderComponents to GpuResources`.
 - Multiple closely-related changes in one commit are joined with `;`  in the subject.
-- No PR/issue trailers or multi-paragraph bodies are used; context lives in `notes/` instead.
-- **Only create commits when explicitly asked.**
+- **Description:** usually include a short description of 2–5 sentences after the title. For simple changes, the title alone is enough. Use a single paragraph and omit PR/issue trailers. Further context lives in `notes/`.
+- When asked to write a commit message, provide it in chat. **Only create commits when explicitly asked to commit.**
 
 ---
 
@@ -334,7 +336,7 @@ The first one is a person thinking. The second one is a changelog. Always write 
 - Use precise, consistent terminology in chat replies, commit messages, code comments, and notes. When referring to a specific function, type, or member, use its name in the code. Use terms already established in Pekan's code, comments, notes, or commit messages. Define any necessary new term before you use it.
 - Use simple words and sentence structures. Avoid made-up labels, ambiguous jargon, and wording that makes technical details harder to follow. Prefer clarity and logical coherence, even when the wording sounds a little clumsy.
 - Avoid stacking nouns in text meant for people, including chat replies, commit messages, error messages, comments, and notes. Use a verb, a possessive, or a phrase with "of" or "when" to make the relationship clear. For example, write "failures when reading a text file" instead of "text file read failures", and "Failed to read the solid color material's vertex shader from file" or "Failed to read the vertex shader of the solid color material from file" instead of "Failed to read the solid color material vertex shader".
-- Prefer the simplest solution needed by Pekan today. Avoid generic abstractions, extra template flexibility, or additional data structures unless they solve a concrete current requirement.
+- Implement the simplest, most fundamental version that meets the current requirements first, so that the core idea is easy to see and understand. Extend it in later steps as needed. Avoid generic abstractions, extra template flexibility, or additional data structures unless they solve a concrete current requirement.
 - Base edge-case handling and optimization on problems users report or the author sees in normal Pekan use. Address a likely future problem early on when doing so can save substantial rework later, otherwise it's fine to ignore. It's fine to ignore / postpone a future problem if it's not obvious how it would surface or whether it would surface at all, and if it can be handled in the future as easily as it can now.
 
 ---

@@ -318,13 +318,17 @@ Implement:
   3. Call `deserialize(staging, json)`. On `false`, log and return — the live scene is untouched.
   4. On success: call `this->clear()`, then `this->adoptFrom(std::move(staging))`.
 
-**Entity selection** uses `EntityID`, not `entt::entity`. Any stored selection must be an `EntityID`; `entt::entity` is resolved from the current registry each frame. This removes the dangling-handle footgun across clear/load boundaries.
+**EntitiesGUIWindow**
 
-**EntitiesGUIWindow** — add a text input for the file path and Save/Load buttons. Stores the current selection as `EntityID`. The entity list displays each entity's name when present (e.g. `"red_rectangle (1)"`), falling back to just the ID (e.g. `"Entity 1"`) for unnamed entities.
+- Add a text input for the file path and Save/Load buttons that call `EditorScene::saveToFile()` and `EditorScene::loadFromFile()`.
+- Store the selected entity's `EntityID` in place of `m_selectedEntityIndex`.
+- After a successful load, refresh the entity list and synchronize the selection with `EntityPropertiesGUIWindow`.
 
-**EntityPropertiesGUIWindow** — shows the selected entity's `EntityID` and a text input for editing its name. Entering a non-empty string adds or updates `NameComponent`; clearing the input removes `NameComponent`, so an empty string is never stored or serialized as an entity name. The Editor omits `name` for unnamed entities, although the loader also accepts an explicit `"name": null`.
+**EntityPropertiesGUIWindow**
 
-**CameraController2D** — if it caches entity handles to camera entities, it must re-find the primary camera after a successful load. Hook this off the successful-load path in `EditorScene::loadFromFile`.
+- Add a text input for editing the selected entity's name.
+- Add or update `NameComponent` when the user enters a non-empty name, and remove it when the user clears the input.
+- Refresh the corresponding label in the entity list when the name changes.
 
 ### Step 6 — Test and polish
 

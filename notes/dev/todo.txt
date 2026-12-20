@@ -469,3 +469,5 @@
 0132 14.12.2026 (TODO): Change the sender of PK_LOG_ERROR and other logging calls in demos
                         to "Demo". Currently it's "Pekan". Sender "Pekan" must be reserved
                         for logging from the engine itself, not from application code.
+
+0133 18.12.2026 (TODO): Change "user" to "the user" in comments throughout the codebase wherever it makes sense.

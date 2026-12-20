@@ -13,6 +13,8 @@ add_library(GUI STATIC
 	Widgets/Widget.cpp
 	Widgets/TextWidget.h
 	Widgets/TextWidget.cpp
+	Widgets/InputTextWidget.h
+	Widgets/InputTextWidget.cpp
 	Widgets/ColorEdit3Widget.h
 	Widgets/ColorEdit3Widget.cpp
 	Widgets/DragFloat2Widget.h
@@ -46,6 +48,7 @@ add_library(GUI STATIC
 # Group Widgets files under a virtual folder called "Widgets"
 SOURCE_GROUP("Source Files\\Widgets" FILES
 	Widgets/TextWidget.cpp
+	Widgets/InputTextWidget.cpp
 	Widgets/ColorEdit3Widget.cpp
 	Widgets/DragFloat2Widget.cpp
 	Widgets/CheckboxWidget.cpp
@@ -64,6 +67,7 @@ SOURCE_GROUP("Source Files\\Widgets" FILES
 )
 SOURCE_GROUP("Header Files\\Widgets" FILES
 	Widgets/TextWidget.h
+	Widgets/InputTextWidget.h
 	Widgets/ColorEdit3Widget.h
 	Widgets/DragFloat2Widget.h
 	Widgets/CheckboxWidget.h

@@ -4537,3 +4537,51 @@ Let's return false as soon as we find the malformed placeholder, before writing 
 Codex made the change and checked that a failed preprocessing leaves an existing .glsl file alone
 and doesn't create a new one. It also checked that valid shaders still preprocess correctly. Done.
 }
+
+----------
+18.12.2026
+----------
+
+{
+The remaining part of step 5 of the .pksc plan was written poorly, it was not clear what needs to be done,
+so I asked Codex to rewrite it with a clear step-by-step plan on what remains to be done.
+
+The next thing to do from the updated plan is to implement the following in EntitiesGUIWindow:
+    Add a text input for the file path and Save/Load buttons that call `EditorScene::saveToFile()` and `EditorScene::loadFromFile()`.
+
+
+----------
+19.12.2026
+----------
+
+Before we can do that we need a widget for entering text in GUI.
+Currently we only have TextWidget which only shows text in GUI but doesn't allow entering text.
+Asked Codex to implement InputTextWidget, following our conventions for widgets.
+We can specify an initial value when creating it, and we have the usual getValue()
+and wasChangedByUserSinceLastAccess() mechanism.
+
+Codex initially added setValue() too. ImGui keeps its own copy of the text while we're editing
+it, so this required extra code in _render() to synchronize the two buffers.
+We don't need setValue() for now, so I asked Codex to remove it along with that code.
+I prefer to implement the simplest, most fundamental version of a thing first, so that
+the core idea is easy to see. Added this as a general rule in AGENTS.md.
+
+The interesting part of _render() is that ImGui::InputText() takes a char* buffer and our
+m_value is a std::string that can grow and shrink. We use ImGuiInputTextFlags_CallbackResize
+and a callback that does this before ImGui copies the edited text into our buffer.
+    std::string* value = static_cast<std::string*>(data->UserData);
+    value->resize(data->BufTextLen);
+    data->Buf = value->data();
+We give ImGui the buffer pointer again because resize() might have reallocated it.
+Why do we pass &m_value through UserData? Why don't we capture it in the lambda instead?
+ImGui takes a function pointer for the callback, so the lambda has to be captureless.
+
+We pass m_value.capacity() + 1 as the size of the buffer. size() + 1 would work as well
+because we resize the string in the callback anyway. Giving ImGui the capacity can save
+some reallocations of its own internal buffer. The +1 is for the null terminator.
+
+Also added TO-DO task 0133 about writing "the user" instead of "user" in comments where it makes sense.
+
+Codex tested text entry, deletion and change tracking. Editor and all demos built successfully.
+Done. Now we can move on to the file path input in EntitiesGUIWindow.
+}
