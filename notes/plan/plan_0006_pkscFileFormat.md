@@ -318,9 +318,18 @@ Implement:
   3. Call `deserialize(staging, json)`. On `false`, log and return — the live scene is untouched.
   4. On success: call `this->clear()`, then `this->adoptFrom(std::move(staging))`.
 
+**Editor menu bar**
+
+Save and Load apply to the whole scene, so they belong in the Editor's main menu bar. For now, use ImGui directly in the Editor without adding a menu bar abstraction to the GUI module.
+
+1. Use `ImGui::BeginMainMenuBar()` to show a menu bar at the top of the Editor with a single **File** menu containing **Save** and **Load**.
+2. **File → Save** opens the native Save dialog. When the user confirms the destination for the `.pksc` file, call `EditorScene::saveToFile(path)`.
+3. **File → Load** opens the native Open dialog. When the user selects a `.pksc` file and confirms, call `EditorScene::loadFromFile(path)`.
+
+If the user cancels either dialog, skip the operation and leave the scene and selection unchanged.
+
 **EntitiesGUIWindow**
 
-- Add a text input for the file path and Save/Load buttons that call `EditorScene::saveToFile()` and `EditorScene::loadFromFile()`.
 - Store the selected entity's `EntityID` in place of `m_selectedEntityIndex`.
 - After a successful load, refresh the entity list and synchronize the selection with `EntityPropertiesGUIWindow`.
 
@@ -332,8 +341,9 @@ Implement:
 
 ### Step 6 — Test and polish
 
-- Build a scene in the Editor → save → inspect the `.pksc` file
-- Hand-edit the `.pksc` file → load it → verify it looks right
+- Build a scene in the Editor → **File → Save** → choose a destination in the native Save dialog → inspect the `.pksc` file
+- Hand-edit the `.pksc` file → **File → Load** → select it in the native Open dialog → verify that the scene and entity list reflect the edits and both GUI windows agree on the selection
+- Cancel each dialog and verify that no file is written and the scene and selection stay unchanged.
 - Test edge cases: empty scene, disabled entities, negative/zero/out-of-range/non-integer entity IDs, duplicate entity IDs, omitted and explicitly null entity names, invalid empty-string entity names, parent-child chains, missing and explicitly null parents, nonexistent parent IDs, self-parenting and multi-entity parent cycles, negative/zero/out-of-range/non-integer numeric parent values, missing component fields, unknown fields inside known components, empty parent name references
 - Re-save a loaded scene and compare output — should be identical
 
@@ -356,7 +366,9 @@ Implement:
 - `src/Core/Scene.h` / `.cpp` — add `m_nextEntityId`, emplace `EntityIDComponent` in `createEntity()`, add private `createEntity(EntityID)` overload, add private `setNextEntityId(EntityID)`, add `friend class SceneSerializer`, add protected `clear()` and `adoptFrom(Scene&&)`
 - `src/Renderer2D/CMakeLists.txt` — add Scene2DSerializer sources
 - `src/Editor/EditorScene.h` / `.cpp` — add `saveToFile()` and transactional `loadFromFile()`
-- `src/Editor/EntitiesGUIWindow.h` / `.cpp` — add Save/Load UI; store selection as `EntityID`; show names (with ID fallback) in the entity list
+- `src/Editor/CMakeLists.txt` — link the Editor against `imgui` for the main menu bar
+- `src/Editor/` — add the File menu and connect the native Save and Open dialogs to `EditorScene`
+- `src/Editor/EntitiesGUIWindow.h` / `.cpp` — store selection as `EntityID`, show names (with ID fallback) and refresh the list and selection after a successful load
 - `src/Editor/EntityPropertiesGUIWindow.h` / `.cpp` — show the selected `EntityID` and add a text input for editing the name (adds/removes `NameComponent`)
 
 ---
@@ -364,7 +376,6 @@ Implement:
 ## Future Extensions (out of scope)
 
 - Sprite texture path tracking and loading
-- Native OS file dialogs
 - Scene metadata (name, author, etc.)
 - Serializer registry/factory for runtime scene type dispatch
 - Undo/redo integration

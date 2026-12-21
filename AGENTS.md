@@ -307,6 +307,7 @@ The first one is a person thinking. The second one is a changelog. Always write 
 - **Subject style:** a single line, **capitalized, imperative-ish**, no trailing period. Leading verbs seen: `Add`, `Fix`, `Implement`, `Rename`, `Use`, `Make`, `Move`, `Remove`, `Replace`, `Integrate`, `Setup`, `Update`.
   - Examples: `Implement SceneSerializer::serialize()`, `Fix bug in Snake game (Demo03) where snake grows twice when eating an apple`, `Rename class RenderObject to DrawObject; Rename directory RenderComponents to GpuResources`.
 - Multiple closely-related changes in one commit are joined with `;`  in the subject.
+- Always lead with the main change in both the commit subject and the description. Mention secondary changes afterward.
 - **Description:** usually include a short description of 2–5 sentences after the title. For simple changes, the title alone is enough. Use a single paragraph and omit PR/issue trailers. Further context lives in `notes/`.
 - When asked to write a commit message, provide it in chat. **Only create commits when explicitly asked to commit.**
 

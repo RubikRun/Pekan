@@ -4584,4 +4584,70 @@ Also added TO-DO task 0133 about writing "the user" instead of "user" in comment
 
 Codex tested text entry, deletion and change tracking. Editor and all demos built successfully.
 Done. Now we can move on to the file path input in EntitiesGUIWindow.
+
+----------
+20.12.2026
+----------
+
+Let's continue with the remaining part of step 5 of the .pksc plan now that we have InputTextWidget.
+
+The thing to do from the plan now is to implement the following in EntitiesGUIWindow:
+    Add a text input for the file path and Save/Load buttons that call `EditorScene::saveToFile()` and `EditorScene::loadFromFile()`.
+}
+
+----------
+21.12.2026
+----------
+
+{
+I used Codex to create a skill called pekan-mentor-mode.
+
+The idea is that sometimes I want to implement something myself but I don't know much
+about a particular API, for example ImGui. I can ask Codex to implement the whole thing
+and then review it, but I feel like I miss out on a lot that way. A lot of what I learn
+while working on Pekan comes from having to make all these little decisions myself
+and seeing how they work out.
+
+So, let's try something in between. I tell Codex what I want to do and how I imagine
+doing it. If there's something I haven't thought about we discuss it first. Then Codex
+gives me a bit of information at a time. For example, it can show me how to use some
+ImGui function in a general example and leave it to me to figure out how to use it
+in Pekan. I implement as much as I can, we discuss what I did, I ask for the next
+bit of information, etc. I want to do the design and write the code myself.
+
+Initially Codex created the skill in my user directory. But what happens if I switch
+to another dev machine or reinstall my OS? I don't want to have to remember to copy
+the skill over. I want to just clone Pekan and continue working on it.
+
+So I asked Codex to move the skill into the Pekan repo. It now lives here:
+    .agents/skills/pekan-mentor-mode/SKILL.md
+Codex picks it up automatically when I work in the repo.
+
+To invoke it I can just type this in Codex followed by what I want to work on:
+    $pekan-mentor-mode
+}
+
+{
+Back to step 5 of the .pksc plan. Now that we have InputTextWidget and it's time
+to actually put the file path and the two buttons in EntitiesGUIWindow, I don't
+really like the idea. What does saving or loading the whole scene have to do with
+the list of entities?
+
+I'd like to have a menu bar at the top of the Editor, the thing that usually has
+File, Edit, View, Help, etc. For now we'll just have File with two options, Save
+and Load. ImGui already supports this with ImGui::BeginMainMenuBar(), so let's use
+ImGui directly in the Editor for now. I don't want to abstract the menu bar in
+the GUI module yet.
+
+I discussed with Codex having a popup with an InputTextWidget where the user would type the file path.
+I'd much rather the user be able to browse for a file, and the OS already has dialogs for
+this, so let's use the native Save and Open dialogs. Once we have the file path
+we can call EditorScene::saveToFile() or EditorScene::loadFromFile().
+
+So this changes the part of step 5 about where to put the Save/Load UI.
+EntitiesGUIWindow still needs to refresh the list and synchronize the selection
+with EntityPropertiesGUIWindow after a successful load.
+
+I'll try out mentor mode on this. I think I'll start with just getting a menu bar
+to show up with a menu item that doesn't do anything yet.
 }
