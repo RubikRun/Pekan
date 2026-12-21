@@ -16,6 +16,7 @@ namespace Editor
 		void _exit() override;
 
 		void update(double deltaTime) override;
+		void _render() const override;
 
 	public: /* functions */
 

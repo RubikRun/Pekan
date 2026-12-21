@@ -21,6 +21,7 @@ target_link_libraries(Editor PRIVATE
 	Core
 	Renderer2D
 	GUI
+	imgui # TODO: remove; temporary
 )
 
 # Set Editor's working directory to be Editor's source directory

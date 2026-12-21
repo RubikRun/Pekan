@@ -17,6 +17,9 @@
 #include "Scene2DSerializer.h"
 #include "Utils/FileUtils.h"
 
+// TODO: remove; temporary
+#include "imgui.h"
+
 using namespace Pekan::Renderer2D;
 using namespace Pekan::Graphics;
 using namespace Pekan;
@@ -58,6 +61,28 @@ namespace Editor
 
 	void EditorScene::update(double deltaTime)
 	{
+	}
+
+	void EditorScene::_render() const
+	{
+		if (ImGui::BeginMainMenuBar())
+		{
+			if (ImGui::BeginMenu("File"))
+			{
+				if (ImGui::MenuItem("Save"))
+				{
+					PK_LOG_INFO("The user selected Save", "dev");
+				}
+				if (ImGui::MenuItem("Load"))
+				{
+					PK_LOG_INFO("The user selected Load", "dev");
+				}
+
+				ImGui::EndMenu();
+			}
+
+			ImGui::EndMainMenuBar();
+		}
 	}
 
 	void EditorScene::addEntity()
